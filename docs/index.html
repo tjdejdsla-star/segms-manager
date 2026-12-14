@@ -34,14 +34,15 @@
       --border-control: rgba(15, 23, 42, 0.12);
 
       --shadow-card:
-        0 20px 44px -18px rgba(15, 23, 42, 0.14),
-        0 2px 6px rgba(15, 23, 42, 0.04),
-        inset 0 1px 0 rgba(255, 255, 255, 0.96);
+        0 26px 56px -20px rgba(15, 23, 42, 0.16),
+        0 4px 12px -4px rgba(15, 23, 42, 0.06),
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.98),
+        inset 0 -1px 0 rgba(15, 23, 42, 0.04);
 
       --shadow-pill:
-        0 10px 24px -10px rgba(15, 23, 42, 0.10),
-        0 1px 4px rgba(15, 23, 42, 0.04),
-        inset 0 1px 0 rgba(255, 255, 255, 0.92);
+        0 12px 28px -12px rgba(15, 23, 42, 0.12),
+        0 2px 6px rgba(15, 23, 42, 0.04),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95);
 
       --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
     }
@@ -332,12 +333,15 @@
       top: 50%;
       left: 50%;
       overflow: hidden;
-      background: var(--glass-card);
+      background: linear-gradient(160deg, rgba(255, 255, 255, 0.80) 0%, rgba(255, 255, 255, 0.64) 100%);
       border: 1px solid var(--border-glass);
-      backdrop-filter: blur(28px) saturate(180%);
-      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      backdrop-filter: blur(26px) saturate(175%);
+      -webkit-backdrop-filter: blur(26px) saturate(175%);
       box-shadow: var(--shadow-card);
-      will-change: transform, width, height, border-radius, opacity;
+      will-change: transform, opacity;
+      contain: layout style;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
       display: flex;
       flex-direction: column;
     }
@@ -486,18 +490,24 @@
 
     .filter-tab {
       background: transparent;
-      border: none;
-      padding: 6px 2px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      padding: 5px 11px;
       font-size: 12.5px;
       font-weight: 500;
-      color: var(--ink-400);
-      border-bottom: 1.5px solid transparent;
+      color: var(--ink-500);
       cursor: pointer;
-      transition: color 150ms ease, border-color 150ms ease;
+      transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
       white-space: nowrap;
     }
-    .filter-tab:hover { color: var(--ink-700); }
-    .filter-tab.is-active { color: var(--ink-900); font-weight: 600; border-bottom-color: var(--ink-900); }
+    .filter-tab:hover { color: var(--ink-900); background: rgba(255, 255, 255, 0.45); }
+    .filter-tab.is-active {
+      color: var(--ink-900);
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.88);
+      border-color: var(--border-control);
+      box-shadow: 0 2px 6px -2px rgba(15, 23, 42, 0.08);
+    }
 
     .matrix-table { width: 100%; border-collapse: collapse; font-size: 12px; }
     .matrix-table th {
@@ -520,16 +530,71 @@
     }
     .matrix-table td { text-align: center; padding: 8px 6px; border-bottom: 1px solid var(--border-hairline); white-space: nowrap; }
 
+    .redact-sheet {
+      width: min(1060px, 96vw);
+      height: min(92vh, 860px);
+      max-height: 92vh;
+    }
+    .redact-body {
+      flex: 1;
+      min-height: 0;
+      padding: 14px 22px 18px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(300px, 0.95fr);
+      gap: 20px;
+      overflow: hidden;
+    }
+    .redact-left {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      gap: 8px;
+    }
+    .redact-right {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .redact-right-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .redact-right-scroll::-webkit-scrollbar { width: 4px; }
+    .redact-right-scroll::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.16); border-radius: 9999px; }
     .redact-stage {
       position: relative;
+      flex: 1;
+      min-height: 0;
       width: 100%;
-      background: rgba(15, 23, 42, 0.04);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+      background: rgba(15, 23, 42, 0.045);
       border: 1px solid var(--border-control);
-      border-radius: 16px;
+      border-radius: 18px;
       overflow: hidden;
       touch-action: none;
     }
-    #redactCanvas { width: 100%; height: auto; display: block; cursor: crosshair; }
+    #redactCanvas {
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
+      height: auto;
+      display: block;
+      border-radius: 6px;
+      box-shadow: 0 10px 28px -12px rgba(15, 23, 42, 0.22);
+      cursor: crosshair;
+    }
+    @media (max-width: 860px) {
+      .redact-sheet { height: 94vh; max-height: 94vh; }
+      .redact-body { grid-template-columns: 1fr; overflow-y: auto; }
+      .redact-stage { min-height: 46vh; max-height: 54vh; }
+    }
 
     #toast {
       position: fixed;
@@ -658,9 +723,9 @@
     </div>
   </div>
 
-  <!-- ================= REDACTION MODAL ================= -->
+  <!-- ================= REDACTION MODAL (A4 PORTRAIT VIEWPORT-FIT) ================= -->
   <div id="redactBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
-    <div class="detail-sheet" style="width: min(920px, 96vw); max-height: 90vh;">
+    <div class="detail-sheet redact-sheet">
       <div class="detail-header">
         <div class="flex items-baseline gap-3">
           <h2 class="text-[15.5px] font-semibold tracking-tight" style="color: var(--ink-900);">가림 확인</h2>
@@ -669,66 +734,65 @@
         <button id="redactCloseBtn" type="button" class="btn-glass-sm">취소</button>
       </div>
       <div class="hairline"></div>
-      <div class="detail-body">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div class="lg:col-span-7 space-y-2.5">
-            <div class="flex items-center justify-between text-[11.5px]" style="color: var(--ink-500);">
-              <span>검은 박스 클릭 시 취소 · 드래그 시 추가 가림</span>
-              <div class="flex items-center gap-2">
-                <span id="redactPageNav" class="hidden inline-flex items-center gap-1.5">
-                  <button type="button" id="redactPrevPage" class="btn-glass-sm !py-0.5 !px-2">이전</button>
-                  <span id="redactPageIndicator" class="tabular-nums text-[11.5px]">1/1</span>
-                  <button type="button" id="redactNextPage" class="btn-glass-sm !py-0.5 !px-2">다음</button>
-                </span>
-                <button type="button" id="redactResetBoxesBtn" class="btn-text !p-0">초기화</button>
-              </div>
-            </div>
-            <div class="redact-stage"><canvas id="redactCanvas"></canvas></div>
-            <div id="redactZeroNotice" class="hidden glass-notice space-y-1.5">
-              <p class="font-medium" style="color: var(--ink-900);">자동 감지된 주민번호·생년월일이 없습니다.</p>
-              <label class="inline-flex items-center gap-2 cursor-pointer" style="color: var(--ink-700);">
-                <input type="checkbox" id="redactNoInfoCheck" />
-                <span>가릴 정보 없음 (또는 위 미리보기에서 직접 드래그)</span>
-              </label>
+      <div class="redact-body">
+        <div class="redact-left">
+          <div class="flex items-center justify-between text-[11.5px] shrink-0" style="color: var(--ink-500);">
+            <span>검은 박스 클릭 시 취소 · 드래그 시 추가 가림</span>
+            <div class="flex items-center gap-2">
+              <span id="redactPageNav" class="hidden inline-flex items-center gap-1.5">
+                <button type="button" id="redactPrevPage" class="btn-glass-sm !py-0.5 !px-2">이전</button>
+                <span id="redactPageIndicator" class="tabular-nums text-[11.5px]">1/1</span>
+                <button type="button" id="redactNextPage" class="btn-glass-sm !py-0.5 !px-2">다음</button>
+              </span>
+              <button type="button" id="redactResetBoxesBtn" class="btn-text !p-0">초기화</button>
             </div>
           </div>
+          <div class="redact-stage"><canvas id="redactCanvas"></canvas></div>
+          <div id="redactZeroNotice" class="hidden glass-notice shrink-0 space-y-1.5">
+            <p class="font-medium" style="color: var(--ink-900);">자동 감지된 주민번호·생년월일이 없습니다.</p>
+            <label class="inline-flex items-center gap-2 cursor-pointer" style="color: var(--ink-700);">
+              <input type="checkbox" id="redactNoInfoCheck" />
+              <span>가릴 정보 없음 (또는 위 미리보기에서 직접 드래그)</span>
+            </label>
+          </div>
+        </div>
 
-          <div class="lg:col-span-5 flex flex-col justify-between space-y-4">
-            <div class="space-y-3">
+        <div class="redact-right">
+          <div class="redact-right-scroll space-y-3">
+            <div>
+              <label class="block text-[11.5px] font-medium mb-1" style="color: var(--ink-500);">과정명</label>
+              <textarea id="recCourseName" rows="3" class="glass-input resize-none leading-snug" placeholder="과정명"></textarea>
+            </div>
+            <div class="grid grid-cols-1 gap-2.5">
               <div>
-                <label class="block text-[11.5px] font-medium mb-1" style="color: var(--ink-500);">과정명</label>
-                <input id="recCourseName" type="text" class="glass-input" placeholder="과정명" />
+                <label class="block text-[11.5px] font-medium mb-1" style="color: var(--ink-500);">이수번호</label>
+                <input id="recCertNo" type="text" class="glass-input tabular-nums" placeholder="제 서울교육연수원-... 호" />
               </div>
               <div class="grid grid-cols-2 gap-2.5">
                 <div>
-                  <label class="block text-[11.5px] font-medium mb-1" style="color: var(--ink-500);">이수번호</label>
-                  <input id="recCertNo" type="text" class="glass-input tabular-nums" placeholder="SEN-2026-0001" />
-                </div>
-                <div>
                   <label class="block text-[11.5px] font-medium mb-1" style="color: var(--ink-500);">이수일</label>
-                  <input id="recDate" type="text" class="glass-input tabular-nums" placeholder="2026.12.14" />
+                  <input id="recDate" type="text" class="glass-input tabular-nums" placeholder="2026.07.15" />
+                </div>
+                <div class="flex flex-col justify-end pb-1.5 text-[11.5px]" style="color: var(--ink-500);">
+                  <span>인식 <strong id="recMethodLabel" style="color: var(--ink-900);">PDF</strong> · 가림 <strong id="recRedactModeLabel" style="color: var(--ink-900);">자동</strong></span>
                 </div>
               </div>
-              <div id="recDateWarn" class="hidden glass-notice !py-2 text-[11.5px]"></div>
-              <div class="grid grid-cols-2 gap-2.5 text-[11.5px]" style="color: var(--ink-500);">
-                <div>인식: <strong id="recMethodLabel" style="color: var(--ink-900);">PDF</strong></div>
-                <div>가림: <strong id="recRedactModeLabel" style="color: var(--ink-900);">자동</strong></div>
-              </div>
-
-              <div class="hairline my-2"></div>
-
-              <div>
-                <div class="flex items-center justify-between mb-2">
-                  <span class="text-[12px] font-semibold" style="color: var(--ink-900);">반영될 필수연수</span>
-                  <span id="recMatchCount" class="text-[11.5px] tabular-nums" style="color: var(--ink-500);"></span>
-                </div>
-                <div id="recMatchedItems" class="grid grid-cols-2 gap-x-3 gap-y-1.5 max-h-[168px] overflow-y-auto pr-1"></div>
-              </div>
             </div>
+            <div id="recDateWarn" class="hidden glass-notice !py-2 text-[11.5px]"></div>
 
-            <div class="pt-3 border-t" style="border-color: var(--border-hairline);">
-              <button type="button" id="redactSubmitBtn" class="btn-ink w-full">가린 PDF 제출</button>
+            <div class="hairline my-1"></div>
+
+            <div>
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-[12px] font-semibold" style="color: var(--ink-900);">반영될 필수연수</span>
+                <span id="recMatchCount" class="text-[11.5px] tabular-nums" style="color: var(--ink-500);"></span>
+              </div>
+              <div id="recMatchedItems" class="grid grid-cols-2 gap-x-3 gap-y-1.5"></div>
             </div>
+          </div>
+
+          <div class="pt-3 border-t shrink-0" style="border-color: var(--border-hairline);">
+            <button type="button" id="redactSubmitBtn" class="btn-ink w-full">가린 PDF 제출</button>
           </div>
         </div>
       </div>
@@ -784,6 +848,7 @@
     const getMandatoryItems = () => ALL_STANDARDS.filter(s => s.enabled !== false);
 
     const DEFAULT_COURSE_DICT = [
+      { key: "법정의무연수묶음과정", title: "(초·중등)(사립학교용) 법정의무연수 묶음과정", items: ["m01","m02","m03","m04","m05","m06","m07","m08","m09","m10","m11","m12","m16","m17","m21"] },
       { key: "법정의무교육한번에이수하기", title: "법정의무교육 한 번에 이수하기", items: ["m01","m02","m03","m04","m05","m07","m09","m10","m11","m12","m13","m16","m18","m22"] },
       { key: "필수정책통합과정직무연수", title: "필수정책통합과정직무연수", items: ["m05","m07","m09","m10","m11","m12","m13","m18"] },
       { key: "4대폭력예방통합교육", title: "4대폭력 예방 통합교육", items: ["m01","m02","m03","m04"] },
@@ -794,19 +859,37 @@
       return String(str || "").replace(/\([^)]*\)/g, "").replace(/\[[^\]]*\]/g, "").replace(/20\d{2}/g, "").replace(/[^가-힣a-zA-Z0-9]/g, "").toLowerCase();
     }
 
+    function compactAllText(str) {
+      return String(str || "").replace(/[^가-힣a-zA-Z0-9]/g, "").toLowerCase();
+    }
+
     function matchCourseToItems(courseName, dictionary) {
+      const rawCompact = compactAllText(courseName);
       const norm = normalizeCourseKey(courseName);
-      if (!norm) return { matched: [], mode: "unmapped" };
+      if (!rawCompact) return { matched: [], mode: "unmapped" };
+
+      // 1. 괄호 안 포함 과정까지 전체 키워드 분석 (묶음 연수 자동 분해)
+      const kwSet = new Set();
+      if (rawCompact.includes("4대폭력") || rawCompact.includes("폭력예방통합")) {
+        ["m01","m02","m03","m04"].forEach(id => kwSet.add(id));
+      }
+      if (rawCompact.includes("청렴및반부패") || rawCompact.includes("반부패청렴")) {
+        ["m13","m14","m15"].forEach(id => kwSet.add(id));
+      }
+      for (const item of getMandatoryItems()) {
+        if ((item.keywords || []).some(kw => rawCompact.includes(kw.toLowerCase()))) kwSet.add(item.id);
+      }
+
+      // 2. 기억된 자동 분류 규칙 대조
       for (const entry of dictionary) {
-        if (entry.key && (norm.includes(entry.key) || entry.key.includes(norm))) {
-          return { matched: [...entry.items], mode: "자동분류" };
+        if (entry.key && (norm.includes(entry.key) || rawCompact.includes(entry.key) || (norm.length >= 4 && entry.key.includes(norm)))) {
+          const merged = Array.from(new Set([...entry.items, ...kwSet]));
+          return { matched: merged, mode: "자동분류" };
         }
       }
-      const found = [];
-      for (const item of getMandatoryItems()) {
-        if ((item.keywords || []).some(kw => norm.includes(kw.toLowerCase()))) found.push(item.id);
-      }
-      if (found.length) return { matched: found, mode: "키워드" };
+
+      if (kwSet.size >= 3) return { matched: Array.from(kwSet), mode: "자동분류" };
+      if (kwSet.size > 0) return { matched: Array.from(kwSet), mode: "키워드" };
       return { matched: [], mode: "unmapped" };
     }
 
@@ -1222,9 +1305,18 @@
     });
 
     /* =========================================================================
-       7. VERTICAL INFINITE CARD STACK ENGINE (12PX GAP, 1-CARD LOCK)
+       7. VERTICAL INFINITE CARD STACK ENGINE (240Hz SPRING PHYSICS, 12PX GAP)
        ========================================================================= */
-    const engine = { visualIndex: 0, anchorIndex: 0, animating: false, animStart: 0, animFrom: 0, animTo: 0, animDuration: 460, pool: new Map() };
+    const engine = {
+      visualIndex: 0,
+      anchorIndex: 0,
+      targetIndex: 0,
+      velocity: 0,
+      lastRendered: -999,
+      lastFrameTs: 0,
+      isScrubbing: false,
+      pool: new Map()
+    };
 
     function getMetrics() {
       const vw = window.innerWidth;
@@ -1249,8 +1341,10 @@
       for (const vIdx of needed) { if (!engine.pool.has(vIdx)) { const el = createCardElement(vIdx); stageEl.appendChild(el); engine.pool.set(vIdx, el); } }
     }
 
-    function layoutFrame() {
+    function layoutFrame(force = false) {
       if (!state.user) return;
+      if (!force && Math.abs(engine.visualIndex - engine.lastRendered) < 0.00015) return;
+      engine.lastRendered = engine.visualIndex;
       syncPool();
       const m = getMetrics(), v = engine.visualIndex, base = Math.floor(v), frac = v - base;
       const indices = [base - 2, base - 1, base, base + 1, base + 2, base + 3];
@@ -1268,19 +1362,26 @@
         const el = engine.pool.get(k);
         if (!el) continue;
         const g = geoms.get(k), y = yPos.get(k), absP = Math.abs(k - v);
-        el.style.width = `${g.w}px`;
-        el.style.height = `${g.h}px`;
-        el.style.borderRadius = `${g.r}px`;
-        el.style.opacity = String(g.opacity);
+        el.style.width = `${g.w.toFixed(2)}px`;
+        el.style.height = `${g.h.toFixed(2)}px`;
+        el.style.borderRadius = `${g.r.toFixed(1)}px`;
+        el.style.opacity = g.opacity.toFixed(3);
         el.style.zIndex = String(g.z);
-        el.style.transform = `translate3d(-50%, calc(-50% + ${y}px), 0)`;
+        el.style.transform = `translate3d(-50%, calc(-50% + ${y.toFixed(2)}px), 0)`;
         el.style.pointerEvents = g.opacity > 0.12 ? "auto" : "none";
         el.classList.toggle("is-pill", absP >= 0.5);
 
         const bodyEl = el.querySelector(".card-body");
-        if (bodyEl) { bodyEl.style.opacity = String(g.bodyOpacity); bodyEl.style.transform = `translate3d(0, ${g.bodyY}px, 0)`; bodyEl.style.pointerEvents = g.bodyOpacity > 0.5 ? "auto" : "none"; }
+        if (bodyEl) {
+          bodyEl.style.opacity = g.bodyOpacity.toFixed(3);
+          bodyEl.style.transform = `translate3d(0, ${g.bodyY.toFixed(2)}px, 0)`;
+          bodyEl.style.pointerEvents = g.bodyOpacity > 0.5 ? "auto" : "none";
+        }
         const detailBtn = el.querySelector(".detail-trigger");
-        if (detailBtn) { detailBtn.style.opacity = String(g.detailOpacity); detailBtn.style.pointerEvents = g.detailOpacity > 0.5 ? "auto" : "none"; }
+        if (detailBtn) {
+          detailBtn.style.opacity = g.detailOpacity.toFixed(3);
+          detailBtn.style.pointerEvents = g.detailOpacity > 0.5 ? "auto" : "none";
+        }
       }
     }
 
@@ -1289,8 +1390,11 @@
       engine.pool.clear();
       engine.visualIndex = startIdx;
       engine.anchorIndex = startIdx;
-      engine.animating = false;
-      layoutFrame();
+      engine.targetIndex = startIdx;
+      engine.velocity = 0;
+      engine.lastRendered = -999;
+      engine.isScrubbing = false;
+      layoutFrame(true);
       initSignatureCanvases();
     }
 
@@ -1307,53 +1411,115 @@
       initSignatureCanvases();
     }
 
-    const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
-    function animateTo(targetIndex, duration = 460) {
-      engine.animating = true; engine.animStart = performance.now(); engine.animFrom = engine.visualIndex; engine.animTo = targetIndex; engine.animDuration = duration;
+    function animateTo(targetIndex) {
+      engine.isScrubbing = false;
+      engine.targetIndex = Math.round(targetIndex);
+      engine.anchorIndex = engine.targetIndex;
     }
 
+    // 240Hz Fixed-Timestep Sub-Stepped Spring Integrator (display-rate independent: 60/120/144/240Hz+)
+    const PHYS_SUBSTEP = 1 / 240;
+    const SPRING_K = 260;
+    const SPRING_D = 31;
+
     function rafLoop(now) {
-      if (state.user && engine.animating) {
-        const t = clamp((now - engine.animStart) / engine.animDuration, 0, 1);
-        engine.visualIndex = lerp(engine.animFrom, engine.animTo, easeOutCubic(t));
-        layoutFrame();
-        if (t >= 1) { engine.visualIndex = engine.animTo; engine.anchorIndex = engine.animTo; engine.animating = false; layoutFrame(); initSignatureCanvases(); }
+      if (state.user) {
+        if (!engine.lastFrameTs) engine.lastFrameTs = now;
+        const dt = Math.min((now - engine.lastFrameTs) / 1000, 0.05);
+        engine.lastFrameTs = now;
+
+        const diff = engine.targetIndex - engine.visualIndex;
+        if (Math.abs(diff) > 0.00025 || Math.abs(engine.velocity) > 0.0005) {
+          let rem = dt;
+          const k = engine.isScrubbing ? 420 : SPRING_K;
+          const d = engine.isScrubbing ? 38 : SPRING_D;
+          while (rem > 0) {
+            const step = Math.min(rem, PHYS_SUBSTEP);
+            const acc = (engine.targetIndex - engine.visualIndex) * k - engine.velocity * d;
+            engine.velocity += acc * step;
+            engine.visualIndex += engine.velocity * step;
+            rem -= step;
+          }
+          if (!engine.isScrubbing && Math.abs(engine.targetIndex - engine.visualIndex) < 0.0004 && Math.abs(engine.velocity) < 0.004) {
+            engine.visualIndex = engine.targetIndex;
+            engine.velocity = 0;
+            layoutFrame(true);
+            initSignatureCanvases();
+          } else {
+            layoutFrame(false);
+          }
+        }
+      } else {
+        engine.lastFrameTs = now;
       }
       requestAnimationFrame(rafLoop);
     }
     requestAnimationFrame(rafLoop);
 
-    let wheelLocked = false, wheelLockUntil = 0, lastWheelTs = 0, wheelSettleTimer = null;
     const isModalOpen = () => Boolean(state.detailTabId || redactState.isOpen);
-    function commitStep(dir) { wheelLocked = true; wheelLockUntil = performance.now() + 480; animateTo(engine.anchorIndex + dir, 460); }
+    let wheelGestureLocked = false, wheelSettleTimer = null, wheelGestureResetTimer = null;
 
     window.addEventListener("wheel", (e) => {
       if (!state.user || isModalOpen()) return;
       e.preventDefault();
-      const now = performance.now(), dt = now - lastWheelTs; lastWheelTs = now;
-      if (wheelLocked) {
-        if (now > wheelLockUntil && dt > 110) wheelLocked = false;
-        else { if (now < wheelLockUntil + 420 && dt < 75) return; if (now <= wheelLockUntil) return; wheelLocked = false; }
+
+      // Normalize delta across mouse wheel (line/page) & trackpad (pixel)
+      let dy = e.deltaY;
+      if (e.deltaMode === 1) dy *= 28;
+      else if (e.deltaMode === 2) dy *= 320;
+
+      // Reset 1-card lock once wheel stream goes quiet
+      clearTimeout(wheelGestureResetTimer);
+      wheelGestureResetTimer = setTimeout(() => { wheelGestureLocked = false; }, 160);
+
+      if (wheelGestureLocked) return;
+
+      engine.isScrubbing = true;
+      engine.targetIndex = clamp(engine.targetIndex + dy / 290, engine.anchorIndex - 1, engine.anchorIndex + 1);
+
+      const offset = engine.targetIndex - engine.anchorIndex;
+      if (Math.abs(offset) >= 0.72) {
+        clearTimeout(wheelSettleTimer);
+        wheelGestureLocked = true;
+        animateTo(engine.anchorIndex + (offset > 0 ? 1 : -1));
+        return;
       }
-      if (engine.animating) return;
-      engine.visualIndex = clamp(engine.visualIndex + e.deltaY / 310, engine.anchorIndex - 1, engine.anchorIndex + 1);
-      layoutFrame();
-      const offset = engine.visualIndex - engine.anchorIndex;
-      if (Math.abs(offset) >= 0.96) { clearTimeout(wheelSettleTimer); commitStep(offset > 0 ? 1 : -1); return; }
+
       clearTimeout(wheelSettleTimer);
       wheelSettleTimer = setTimeout(() => {
-        if (engine.animating) return;
-        const off = engine.visualIndex - engine.anchorIndex;
-        if (Math.abs(off) >= 0.26) commitStep(off > 0 ? 1 : -1);
-        else if (Math.abs(off) > 0.001) animateTo(engine.anchorIndex, 320);
-      }, 120);
+        const off = engine.targetIndex - engine.anchorIndex;
+        if (Math.abs(off) >= 0.18) {
+          wheelGestureLocked = true;
+          animateTo(engine.anchorIndex + (off > 0 ? 1 : -1));
+        } else {
+          animateTo(engine.anchorIndex);
+        }
+      }, 85);
     }, { passive: false });
 
     let dragActive = false, dragStartY = 0;
-    const isInteractive = (t) => Boolean(t.closest("button, input, select, canvas, .upload-surface"));
-    function startDrag(y, target) { if (!state.user || isModalOpen() || engine.animating || isInteractive(target)) return; dragActive = true; dragStartY = y; }
-    function moveDrag(y, e) { if (!dragActive) return; const dy = dragStartY - y; if (Math.abs(dy) > 3) { if (e?.cancelable) e.preventDefault(); engine.visualIndex = clamp(engine.anchorIndex + dy / 230, engine.anchorIndex - 1, engine.anchorIndex + 1); layoutFrame(); } }
-    function endDrag() { if (!dragActive) return; dragActive = false; const off = engine.visualIndex - engine.anchorIndex; if (Math.abs(off) >= 0.26) animateTo(engine.anchorIndex + (off > 0 ? 1 : -1), 440); else if (Math.abs(off) > 0.001) animateTo(engine.anchorIndex, 300); }
+    const isInteractive = (t) => Boolean(t.closest("button, input, select, textarea, canvas, .upload-surface"));
+    function startDrag(y, target) {
+      if (!state.user || isModalOpen() || isInteractive(target)) return;
+      dragActive = true;
+      dragStartY = y;
+      engine.isScrubbing = true;
+    }
+    function moveDrag(y, e) {
+      if (!dragActive) return;
+      const dy = dragStartY - y;
+      if (Math.abs(dy) > 2) {
+        if (e?.cancelable) e.preventDefault();
+        engine.targetIndex = clamp(engine.anchorIndex + dy / 220, engine.anchorIndex - 1, engine.anchorIndex + 1);
+      }
+    }
+    function endDrag() {
+      if (!dragActive) return;
+      dragActive = false;
+      const off = engine.targetIndex - engine.anchorIndex;
+      if (Math.abs(off) >= 0.22) animateTo(engine.anchorIndex + (off > 0 ? 1 : -1));
+      else animateTo(engine.anchorIndex);
+    }
 
     window.addEventListener("touchstart", (e) => { if (e.touches.length === 1) startDrag(e.touches[0].clientY, e.target); }, { passive: true });
     window.addEventListener("touchmove", (e) => { if (e.touches.length === 1) moveDrag(e.touches[0].clientY, e); }, { passive: false });
@@ -1365,12 +1531,12 @@
     window.addEventListener("keydown", (e) => {
       if (!state.user) return;
       if (e.key === "Escape") { if (redactState.isOpen) { closeRedactModal(); return; } if (state.detailTabId) { closeDetail(); return; } }
-      if (isModalOpen() || engine.animating) return;
+      if (isModalOpen()) return;
       if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
-      if (e.key === "ArrowDown") { e.preventDefault(); animateTo(engine.anchorIndex + 1, 460); }
-      else if (e.key === "ArrowUp") { e.preventDefault(); animateTo(engine.anchorIndex - 1, 460); }
+      if (e.key === "ArrowDown") { e.preventDefault(); animateTo(engine.anchorIndex + 1); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); animateTo(engine.anchorIndex - 1); }
     });
-    window.addEventListener("resize", () => { if (!state.user) return; layoutFrame(); initSignatureCanvases(); });
+    window.addEventListener("resize", () => { if (!state.user) return; layoutFrame(true); initSignatureCanvases(); });
 
     window.addEventListener("paste", (e) => {
       if (!state.user || isModalOpen()) return;
@@ -1399,7 +1565,7 @@
         </div>
         <div class="card-body">${renderCardBody(tab.id)}</div>
       `;
-      el.addEventListener("click", () => { if (!isModalOpen() && !engine.animating) { const diff = vIdx - engine.anchorIndex; if (diff === -1 || diff === 1) animateTo(vIdx, 460); } });
+      el.addEventListener("click", () => { if (!isModalOpen()) { const diff = vIdx - engine.anchorIndex; if (diff === -1 || diff === 1) animateTo(vIdx); } });
       el.querySelector(".detail-trigger").addEventListener("click", (e) => { e.stopPropagation(); if (vIdx === engine.anchorIndex) openDetail(el.dataset.tabId); });
       bindCardBodyEvents(el, tab.id);
       return el;
@@ -1760,38 +1926,191 @@
     redactCanvas.addEventListener("mousedown", onRedactDown); redactCanvas.addEventListener("mousemove", onRedactMove); window.addEventListener("mouseup", onRedactUp);
     redactCanvas.addEventListener("touchstart", onRedactDown, { passive: false }); redactCanvas.addEventListener("touchmove", onRedactMove, { passive: false }); window.addEventListener("touchend", onRedactUp);
 
-    function detectSensitiveBoxes(words) {
-      const boxes = [];
-      const rrnRe = /\d{6}\s*[-~]\s*[\d*●○xX]{1,7}/;
-      const dateRe = /(19|20)?\d{2}[.\-/년]\s*\d{1,2}[.\-/월]\s*\d{1,2}/;
-      const phoneRe = /01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/;
-      const labelRe = /(생년월일|주민등록번호|주민번호)/;
-      words.forEach((w, idx) => {
-        const txt = String(w.text || "").trim(); if (!txt) return;
-        if (rrnRe.test(txt) || phoneRe.test(txt)) boxes.push({ x: w.x - 4, y: w.y - 3, w: w.w + 8, h: w.h + 6, source: "auto" });
-        if (labelRe.test(txt)) {
-          const next = words[idx + 1];
-          if (next && (dateRe.test(next.text) || /\d{6}/.test(next.text))) boxes.push({ x: next.x - 4, y: next.y - 3, w: next.w + 8, h: next.h + 6, source: "auto" });
+    function groupWordsIntoLines(words) {
+      const clean = (words || [])
+        .map(w => ({ ...w, text: String(w.text || "").trim() }))
+        .filter(w => w.text.length > 0 && w.w > 0 && w.h > 0);
+      clean.sort((a, b) => (a.y + a.h / 2) - (b.y + b.h / 2) || a.x - b.x);
+
+      const lines = [];
+      for (const w of clean) {
+        const cy = w.y + w.h / 2;
+        const hit = lines.find(l => Math.abs(l.cy - cy) <= Math.max(8, Math.min(l.h, w.h) * 0.72));
+        if (hit) {
+          hit.words.push(w);
+          hit.y = Math.min(hit.y, w.y);
+          hit.h = Math.max(hit.h, w.h);
+          hit.cy = hit.words.reduce((acc, it) => acc + it.y + it.h / 2, 0) / hit.words.length;
+        } else {
+          lines.push({ y: w.y, h: w.h, cy, words: [w] });
         }
-        if (/\(\d{2,4}[.\-/]\d{1,2}[.\-/]\d{1,2}\)/.test(txt)) boxes.push({ x: w.x - 4, y: w.y - 3, w: w.w + 8, h: w.h + 6, source: "auto" });
+      }
+      lines.sort((a, b) => a.y - b.y);
+      lines.forEach(l => {
+        l.words.sort((a, b) => a.x - b.x);
+        l.text = l.words.map(w => w.text).join(" ");
+        l.compact = l.words.map(w => w.text).join("").replace(/\s+/g, "");
       });
-      return boxes;
+      return lines;
     }
 
-    function extractMetadataFromText(fullText) {
-      const text = String(fullText || "");
-      const certMatch = text.match(/(?:이수번호|증서번호|수료번호)\s*[:：]?\s*([A-Za-z0-9가-힣\-_]{4,})/) || text.match(/(제\s*[A-Za-z0-9\-]+\s*호)/);
-      const dateMatch = text.match(/(?:이수일|수료일|발급일)\s*[:：]?\s*(20\d{2}[.\-/년]\s*\d{1,2}[.\-/월]\s*\d{1,2})/) || text.match(/(20\d{2}[.\-/]\d{1,2}[.\-/]\d{1,2})/);
-      const courseMatch = text.match(/(?:과정명|연수명|교육과정)\s*[:：]?\s*([^\n\r]{2,60})/);
-      let courseName = courseMatch ? courseMatch[1].trim() : "";
-      if (!courseName) {
-        for (const d of state.store.courseDict) { if (d.key && normalizeCourseKey(text).includes(d.key)) { courseName = d.title; break; } }
+    function mergeWordBoxes(wordList, padX = 6, padY = 4) {
+      const x0 = Math.min(...wordList.map(w => w.x)) - padX;
+      const y0 = Math.min(...wordList.map(w => w.y)) - padY;
+      const x1 = Math.max(...wordList.map(w => w.x + w.w)) + padX;
+      const y1 = Math.max(...wordList.map(w => w.y + w.h)) + padY;
+      return { x: Math.max(0, x0), y: Math.max(0, y0), w: x1 - x0, h: y1 - y0, source: "auto" };
+    }
+
+    function dedupeBoxes(boxes) {
+      const out = [];
+      for (const b of boxes) {
+        const dup = out.some(o =>
+          Math.abs(o.x - b.x) < 12 && Math.abs(o.y - b.y) < 12 &&
+          Math.abs(o.w - b.w) < 20 && Math.abs(o.h - b.h) < 16
+        );
+        if (!dup) out.push(b);
       }
-      return {
-        courseName,
-        certNo: certMatch ? certMatch[1].trim() : "",
-        date: dateMatch ? dateMatch[1].replace(/[년월]/g, ".").replace(/일/g, "").replace(/[-/]/g, ".").replace(/\s/g, "") : formatToday()
-      };
+      return out;
+    }
+
+    function detectSensitiveBoxes(words) {
+      const lines = groupWordsIntoLines(words);
+      const boxes = [];
+      const rrnRe = /\d{6}\s*[-~]\s*[\d*●○xX]{1,7}/;
+      const phoneRe = /01[016789][-\.\s]?\d{3,4}[-\.\s]?\d{4}/;
+      const parenBirthRe = /\(\d{2,4}[\.\-/]\d{1,2}[\.\-/]\d{1,2}\)/;
+      const shortBirthRe = /^(?:19\d{2}|[5-9]\d|0\d)[\.\-/](0?[1-9]|1[0-2])[\.\-/](0?[1-9]|[12]\d|3[01])\.?$/;
+      const sensitiveLabelRe = /(생년월일|주민등록번호|주민번호|연락처|휴대전화)/;
+
+      for (const line of lines) {
+        // 1. 행 단위 라벨 감지 (예: "생 년 월 일 : 94.06.16.", "주 민 번 호 : 940616-1******")
+        if (sensitiveLabelRe.test(line.compact)) {
+          const colonIdx = line.words.findIndex(w => w.text.includes(":") || w.text.includes("："));
+          let valWords = [];
+          if (colonIdx !== -1) {
+            const colonWord = line.words[colonIdx];
+            const afterColon = colonWord.text.replace(/^.*[:：]\s*/, "").trim();
+            if (afterColon) valWords.push({ ...colonWord, x: colonWord.x + colonWord.w * 0.45, w: colonWord.w * 0.55 });
+            valWords.push(...line.words.slice(colonIdx + 1));
+          } else {
+            const labelEnd = line.words.findIndex(w => /[일호처화]$/.test(w.text));
+            if (labelEnd !== -1 && labelEnd < line.words.length - 1) valWords = line.words.slice(labelEnd + 1);
+          }
+          if (valWords.length) boxes.push(mergeWordBoxes(valWords, 7, 5));
+        }
+
+        // 2. 인라인 패턴 감지 (주민번호, 휴대전화, 괄호 생년월일, 단독 6자리 생년월일)
+        const isPeriodLine = line.compact.includes("~") || line.compact.includes("연수기간");
+        for (const w of line.words) {
+          const t = w.text.trim();
+          if (rrnRe.test(t) || phoneRe.test(t) || parenBirthRe.test(t)) {
+            boxes.push({ x: Math.max(0, w.x - 6), y: Math.max(0, w.y - 4), w: w.w + 12, h: w.h + 8, source: "auto" });
+          } else if (!isPeriodLine && shortBirthRe.test(t)) {
+            boxes.push({ x: Math.max(0, w.x - 6), y: Math.max(0, w.y - 4), w: w.w + 12, h: w.h + 8, source: "auto" });
+          }
+        }
+      }
+      return dedupeBoxes(boxes);
+    }
+
+    function normalizeDateDigits(y, m, d) {
+      return `${y}.${String(Number(m)).padStart(2, "0")}.${String(Number(d)).padStart(2, "0")}`;
+    }
+
+    function extractMetadataFromLines(lines, fallbackText) {
+      const allLines = Array.isArray(lines) ? lines : [];
+      const joinedLines = allLines.map(l => l.text).join("\n") || String(fallbackText || "");
+
+      // 1. 이수번호 ("제 서울교육연수원-원격-유초중등-직무-2026-150261 호" 포함)
+      let certNo = "";
+      for (const l of allLines) {
+        const m1 = l.text.match(/(제\s*[A-Za-z0-9가-힣\-_·\s]{4,}\s*호)/);
+        if (m1) { certNo = m1[1].replace(/\s+/g, " ").trim(); break; }
+        if (/(이수번호|증서번호|수료번호)/.test(l.compact)) {
+          const after = l.text.replace(/^.*[:：]\s*/, "").trim();
+          if (after && after.length >= 4) { certNo = after; break; }
+        }
+      }
+      if (!certNo) {
+        const m = joinedLines.match(/(제\s*[A-Za-z0-9가-힣\-_·\s]{4,}\s*호)/) || joinedLines.match(/(?:이수번호|증서번호|수료번호)\s*[:：]?\s*([A-Za-z0-9가-힣\-_]{4,})/);
+        if (m) certNo = m[1].replace(/\s+/g, " ").trim();
+      }
+
+      // 2. 과정명 (여러 줄 이어쓰기 지원 + 띄어쓴 라벨 "과 정 명 :" 인식)
+      let courseName = "";
+      const nextLabelRe = /^(성명|생년월일|주민|직급|직위|소속|근무기관|연수기간|연수종류|이수시간|이수일|수료일|발급일|위와같이)/;
+      const courseIdx = allLines.findIndex(l => /(과정명|연수명|교육과정)/.test(l.compact.split(/[:：]/)[0] || ""));
+      if (courseIdx !== -1) {
+        const firstLine = allLines[courseIdx];
+        const colonIdx = firstLine.words.findIndex(w => w.text.includes(":") || w.text.includes("："));
+        let valStartX = 0;
+        let parts = [];
+        if (colonIdx !== -1) {
+          const afterWords = firstLine.words.slice(colonIdx + 1);
+          if (afterWords.length) {
+            valStartX = afterWords[0].x;
+            parts.push(afterWords.map(w => w.text).join(" "));
+          }
+        } else {
+          parts.push(firstLine.text.replace(/^.*(?:과정명|연수명|교육과정)\s*[:：]?\s*/, "").trim());
+        }
+
+        // 이어지는 줄 병합 (라벨 없이 값 영역에서 이어지는 줄)
+        let prevY = firstLine.y;
+        const baseH = firstLine.h || 14;
+        for (let i = courseIdx + 1; i < allLines.length; i++) {
+          const nl = allLines[i];
+          if (nl.y - prevY > Math.max(26, baseH * 2.3)) break;
+          if (nextLabelRe.test(nl.compact)) break;
+          if (nl.words.some(w => (w.text === ":" || w.text === "：") && w.x < valStartX)) break;
+          if (valStartX > 0 && nl.words[0].x < valStartX - 35) break;
+          parts.push(nl.text);
+          prevY = nl.y;
+        }
+        // 줄바꿈으로 잘린 한글 단어 이어붙이기 (예: "정" + "보보안" -> "정보보안")
+        courseName = parts.reduce((acc, cur) => {
+          if (!acc) return cur;
+          if (/[가-힣,]$/.test(acc) && /^[가-힣,]/.test(cur)) return acc + cur;
+          return acc + " " + cur;
+        }, "").replace(/\s+,/g, ",").trim();
+      }
+
+      if (!courseName) {
+        const rawC = compactAllText(joinedLines);
+        for (const d of state.store.courseDict) {
+          if (d.key && rawC.includes(d.key)) { courseName = d.title; break; }
+        }
+      }
+
+      // 3. 이수일 (연수기간 종료일 우선 -> 이수일/발급일 -> 하단 "2026년 7월 15일")
+      let date = "";
+      for (const l of allLines) {
+        if (l.compact.includes("연수기간") || l.compact.includes("교육기간")) {
+          const m = l.text.match(/[~\-]\s*(20\d{2})[\.\-/](\d{1,2})[\.\-/](\d{1,2})/);
+          if (m) { date = normalizeDateDigits(m[1], m[2], m[3]); break; }
+        }
+      }
+      if (!date) {
+        for (const l of allLines) {
+          if (/(이수일|수료일|발급일)/.test(l.compact)) {
+            const m = l.text.match(/(20\d{2})[\.\-/년]\s*(\d{1,2})[\.\-/월]\s*(\d{1,2})/);
+            if (m) { date = normalizeDateDigits(m[1], m[2], m[3]); break; }
+          }
+        }
+      }
+      if (!date) {
+        for (let i = allLines.length - 1; i >= 0; i--) {
+          const m = allLines[i].text.match(/(20\d{2})\s*년\s*(\d{1,2})\s*월\s*(\d{1,2})\s*일?/);
+          if (m) { date = normalizeDateDigits(m[1], m[2], m[3]); break; }
+        }
+      }
+      if (!date) {
+        const m = joinedLines.match(/(20\d{2})[\.\-/년]\s*(\d{1,2})[\.\-/월]\s*(\d{1,2})/);
+        if (m) date = normalizeDateDigits(m[1], m[2], m[3]);
+      }
+
+      return { courseName, certNo, date: date || formatToday() };
     }
 
     async function processCertificateFile(file) {
@@ -1802,7 +2121,7 @@
       redactState.manualMatched = null; redactState.pages = []; redactState.pageIdx = 0;
 
       try {
-        let fullTextAll = "", method = "PDF";
+        let fullTextAll = "", allPageLines = [], method = "PDF";
         if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
           const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
           const numPages = Math.min(pdf.numPages, 10);
@@ -1813,7 +2132,14 @@
             const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
             await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
             const tc = await page.getTextContent();
-            let words = tc.items.map(it => { const tx = pdfjsLib.Util.transform(vp.transform, it.transform); const h = Math.hypot(tx[2], tx[3]) || 14; return { text: it.str, x: tx[4], y: tx[5] - h, w: it.width * vp.scale, h }; });
+            let words = tc.items
+              .filter(it => String(it.str || "").trim().length > 0)
+              .map(it => {
+                const tx = pdfjsLib.Util.transform(vp.transform, it.transform);
+                const h = Math.max(10, Math.hypot(tx[2], tx[3]) || (it.height ? it.height * vp.scale : 16));
+                const w = Math.max(4, (it.width || 0) * vp.scale);
+                return { text: it.str, x: tx[4], y: tx[5] - h * 0.85, w, h: h * 1.1 };
+              });
             let pageText = tc.items.map(it => it.str).join(" ");
             if (pageText.trim().length < 10 && window.Tesseract) {
               redactStatusText.textContent = `${i}/${numPages}쪽 OCR 분석 중...`;
@@ -1823,6 +2149,8 @@
               words = (ocr.data.words || []).map(w => ({ text: w.text, x: w.bbox.x0, y: w.bbox.y0, w: w.bbox.x1 - w.bbox.x0, h: w.bbox.y1 - w.bbox.y0 }));
             }
             fullTextAll += "\n" + pageText;
+            const pageLines = groupWordsIntoLines(words);
+            if (i === 1) allPageLines = pageLines;
             const autoBoxes = detectSensitiveBoxes(words);
             redactState.pages.push({ canvas: c, autoBoxes, boxes: JSON.parse(JSON.stringify(autoBoxes)) });
           }
@@ -1841,11 +2169,12 @@
             fullTextAll = ocr.data.text || "";
             words = (ocr.data.words || []).map(w => ({ text: w.text, x: w.bbox.x0, y: w.bbox.y0, w: w.bbox.x1 - w.bbox.x0, h: w.bbox.y1 - w.bbox.y0 }));
           }
+          allPageLines = groupWordsIntoLines(words);
           const autoBoxes = detectSensitiveBoxes(words);
           redactState.pages.push({ canvas: c, autoBoxes, boxes: JSON.parse(JSON.stringify(autoBoxes)) });
         }
 
-        const meta = extractMetadataFromText(fullTextAll);
+        const meta = extractMetadataFromLines(allPageLines, fullTextAll);
         const totalBoxes = redactState.pages.reduce((acc, p) => acc + p.autoBoxes.length, 0);
         redactState.method = method;
         recCourseName.value = meta.courseName; recCertNo.value = meta.certNo; recDate.value = meta.date;
