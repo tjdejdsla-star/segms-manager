@@ -52,12 +52,12 @@ const DEFAULT_STANDARDS = [
   ['m04', '가정폭력', '가정폭력 예방', '매년', '학년도', 1, '08-31', '05-31', '전체', '보건실', '4대폭력 예방 통합교육 (서울시교육연수원)', '가정폭력', 'Y'],
   ['m05', '아동학대', '아동학대 신고의무자', '매년', '학년도', 1, '08-31', '05-31', '전체', '생활안전부', '아동학대 신고의무자 교육 (중앙교육연수원)', '아동학대', 'Y'],
   ['m06', '장애인학대', '장애인학대 신고의무자', '매년', '학년도', 1, '08-31', '', '전체', '상담복지부', '장애인학대 신고의무자 교육 (서울시교육연수원)', '장애인학대', 'Y'],
-  ['m07', '장애인식', '장애인식 개선', '매년', '학년도', 1, '08-31', '', '전체', '상담복지부', '직장 내 장애인 인식개선 (한국장애인고용공단)', '장애인식,장애이해', 'Y'],
+  ['m07', '장애인식', '장애인식 개선', '매년', '학년도', 1, '08-31', '', '전체', '상담복지부', '직장 내 장애인 인식개선 (한국장애인고용공단)', '장애인식,장애인인식,장애이해', 'Y'],
   ['m08', '긴급복지', '긴급복지 신고의무자', '매년', '학년도', 1, '08-31', '', '전체', '상담복지부', '긴급복지지원 신고의무자 교육 (한국보건복지인재원)', '긴급복지,긴급지원', 'Y'],
   ['m09', '생명존중', '생명존중(자살예방)', '매년', '학년도', 1, '02-28', '', '교원', '상담복지부', '생명존중 및 자살예방 (서울시교육연수원)', '생명존중,자살예방,게이트키퍼', 'Y'],
   ['m10', '인성', '인성교육', '매년', '학년도', 1, '02-28', '', '교원', '생활안전부', '인성교육 직무연수 (서울시교육연수원)', '인성교육,인성', 'Y'],
   ['m11', '학교폭력', '학교폭력 예방', '학기별', '학년도', 1, '08-31', '', '전체', '생활안전부', '학교폭력 예방교육 (서울시교육연수원)', '학교폭력,학폭', 'Y'],
-  ['m12', '교권보호', '교육활동 침해 예방', '매년', '학년도', 1, '02-28', '', '교원', '교무부', '교육활동 보호 연수 (서울시교육연수원)', '교권,교육활동침해', 'Y'],
+  ['m12', '교권보호', '교육활동 침해 예방', '매년', '학년도', 1, '02-28', '', '교원', '교무부', '교육활동 보호 연수 (서울시교육연수원)', '교권,교육활동침해,교육활동보호', 'Y'],
   ['m13', '부패방지', '부패방지(청렴)', '매년', '연도', 1, '08-18', '08-18', '전체', '연구부', '청렴·반부패 종합과정 (서울시교육연수원)', '부패방지,청렴,이해충돌,갑질', 'Y'],
   ['m14', '부정청탁', '부정청탁 금지', '매년', '연도', 1, '08-18', '08-18', '전체', '연구부', '청탁금지법 이해 (국민권익위원회)', '부정청탁,청탁금지', 'Y'],
   ['m15', '행동강령', '공무원 행동강령', '매년', '연도', 1, '08-18', '08-18', '전체', '연구부', '공무원 행동강령 (서울시교육연수원)', '행동강령', 'Y'],
@@ -376,21 +376,28 @@ function verifySession(ss, token) {
   let sess;
   try { sess = JSON.parse(raw); } catch (e) { return null; }
 
-  const person = readObjects(ss, SHEETS.STAFF).find(s =>
-    (sess.id && String(s['ID']) === String(sess.id)) ||
-    (sess.email && normEmail(s['이메일']) === sess.email) ||
-    String(s['성명']) === String(sess.name)
-  );
+  const staffAll = readObjects(ss, SHEETS.STAFF);
+  // ID → 이메일 → (동명이인이 없을 때만) 이름 순으로 찾는다
+  let person = sess.id ? staffAll.find(s => String(s['ID']) === String(sess.id)) : null;
+  if (!person && sess.email) person = staffAll.find(s => normEmail(s['이메일']) === sess.email);
+  if (!person) {
+    const sameName = staffAll.filter(s => String(s['성명']).trim() === String(sess.name).trim());
+    if (sameName.length === 1) person = sameName[0];
+  }
   if (!person || String(person['재직상태'] || '재직') === '전출') return null;
 
   cache.put('tok:' + tok, raw, SESSION_TTL_SEC);
 
   const managers = readObjects(ss, SHEETS.MANAGERS);
   const email = normEmail(person['이메일']);
-  const mgr = managers.find(m =>
-    (email && normEmail(m['이메일']) === email) ||
-    String(m['성명']).trim() === String(person['성명']).trim()
-  );
+  // 담당자 표: 이메일이 있으면 이메일로만, 이메일이 없으면 동명이인이 없을 때만 이름으로 맞춘다
+  const myName = String(person['성명']).trim();
+  const nameIsUnique = staffAll.filter(s => String(s['성명']).trim() === myName && String(s['재직상태'] || '재직') !== '전출').length <= 1;
+  const mgr = managers.find(m => {
+    const mEmail = normEmail(m['이메일']);
+    if (mEmail) return !!email && mEmail === email;
+    return nameIsUnique && String(m['성명']).trim() === myName;
+  });
   const role = mgr ? (String(mgr['역할']).trim() === '관리자' ? 'admin' : 'manager') : 'user';
   const managedItems = mgr
     ? (String(mgr['담당항목']).trim() === '*' ? ['*'] : String(mgr['담당항목'] || '').split(',').map(x => x.trim()).filter(Boolean))
@@ -444,8 +451,7 @@ function buildBootstrapPayload(ss, auth) {
     const pEmail = normEmail(person['이메일']);
     const pName = String(person['성명']).trim();
     credits.forEach(c => {
-      const same = (pEmail && normEmail(c['이메일']) === pEmail) || String(c['성명']).trim() === pName;
-      if (!same) return;
+      if (!isSamePerson(c, pEmail, pName)) return;
       const std = stdMap[c['항목ID']];
       if (!std || !isCreditValidForCurrentPeriod(c, std, ay)) return;
       recMap[c['항목ID']] = {
@@ -465,7 +471,7 @@ function buildBootstrapPayload(ss, auth) {
   const myName = String(me['성명']).trim();
 
   const mySubmissions = readObjects(ss, SHEETS.SUBMISSIONS)
-    .filter(r => (myEmail && normEmail(r['이메일']) === myEmail) || String(r['성명']).trim() === myName)
+    .filter(r => isSamePerson(r, myEmail, myName))
     .map(r => ({
       id: r['제출ID'],
       submittedAt: r['제출시각'],
@@ -488,7 +494,7 @@ function buildBootstrapPayload(ss, auth) {
   }));
 
   const mySignedIds = readObjects(ss, SHEETS.SIGNS)
-    .filter(s => (myEmail && normEmail(s['이메일']) === myEmail) || String(s['성명']).trim() === myName)
+    .filter(s => isSamePerson(s, myEmail, myName))
     .map(s => s['연수ID']);
 
   const userObj = {
@@ -551,7 +557,8 @@ function buildBootstrapPayload(ss, auth) {
     allStandards: auth.isAdmin ? allStandards : activeStandards,
     courseDict: courseDict,
     mySubmissions: mySubmissions,
-    sessions: auth.isManager ? sessions : sessions.filter(s => s.open),
+    // 교사에게는 서명 코드를 내려보내지 않는다 (코드를 알아야 서명할 수 있게)
+    sessions: auth.isManager ? sessions : sessions.filter(s => s.open).map(s => Object.assign({}, s, { code: '' })),
     signedSessionIds: mySignedIds,
     staff: staffPayload,
     pendingCourses: pendingPayload,
@@ -560,7 +567,9 @@ function buildBootstrapPayload(ss, auth) {
 }
 
 function isCreditValidForCurrentPeriod(creditRow, std, currentAy) {
-  const recAy = Number(creditRow['학년도'] || 0);
+  const d0 = parseDateSafe(String(creditRow['이수일'] || '').replace(/\./g, '-'));
+  // 이수일이 있으면 그 날짜로 학년도를 계산한다 (지난 학년도 이수증을 올해 제출해도 올해로 세지 않게)
+  const recAy = d0 ? ((d0.getMonth() + 1) >= 3 ? d0.getFullYear() : d0.getFullYear() - 1) : Number(creditRow['학년도'] || 0);
   const years = Math.max(1, Number(std.years || 1));
   if (std.cycle === '3년 누적' || years > 1) {
     return recAy >= (currentAy - (years - 1)) && recAy <= currentAy;
@@ -612,7 +621,11 @@ function handleInitUpload(ss, auth, req) {
     });
     const headers = res.getHeaders();
     const uploadUrl = headers['Location'] || headers['location'] || '';
-    if (res.getResponseCode() === 200 && uploadUrl) return { ok: true, uploadUrl: uploadUrl, fallback: false };
+    if (res.getResponseCode() === 200 && uploadUrl) {
+      // 제출 때 이 파일이 맞는지 확인하려고 30분 동안 기억해 둔다
+      CacheService.getScriptCache().put('upl:' + auth.token, JSON.stringify({ name: fileName, folderId: targetFolder.getId() }), SESSION_TTL_SEC);
+      return { ok: true, uploadUrl: uploadUrl, fallback: false };
+    }
     return { ok: true, fallback: true };
   } catch (err) {
     return { ok: true, fallback: true };
@@ -652,7 +665,11 @@ function handleSubmitCert(ss, auth, req) {
   const nameSafe = sanitizeFileName(auth.person['성명']);
   const dateSafe = sanitizeFileName(date);
 
-  let primaryFile = uploadedFileId ? DriveApp.getFileById(uploadedFileId) : null;
+  let primaryFile = null;
+  if (uploadedFileId) {
+    primaryFile = verifyUploadedFile(auth, uploadedFileId);
+    if (!primaryFile) return { ok: false, error: '올린 파일을 확인할 수 없습니다. 다시 제출해 주세요.' };
+  }
   if (primaryFile) enforcePrivate(primaryFile);
   let primaryFileId = primaryFile ? primaryFile.getId() : '';
   const itemFileMap = {};
@@ -718,8 +735,7 @@ function handleDeleteSubmission(ss, auth, req) {
   const target = readObjects(ss, SHEETS.SUBMISSIONS).find(r => String(r['제출ID']) === subId);
   if (!target) return { ok: false, error: '제출 기록을 찾을 수 없습니다.' };
 
-  const isOwner = (auth.person['이메일'] && normEmail(target['이메일']) === normEmail(auth.person['이메일'])) ||
-    String(target['성명']).trim() === String(auth.person['성명']).trim();
+  const isOwner = isSamePerson(target, normEmail(auth.person['이메일']), String(auth.person['성명']).trim());
   if (!isOwner && !auth.isManager) return { ok: false, error: '본인 기록만 삭제할 수 있습니다.' };
 
   if (target['파일ID']) {
@@ -735,6 +751,7 @@ function handleDeleteSubmission(ss, auth, req) {
   });
 
   subSh.deleteRow(target._row);
+  removeFromPending(ss, subId, String(target['성명'] || ''));
   rebuildStatusSheets();
   appendLog(ss, auth.person['이메일'] || auth.person['성명'], '제출삭제', target['과정명']);
   return { ok: true, bootstrap: buildBootstrapPayload(ss, auth) };
@@ -748,7 +765,7 @@ function handleViewFile(ss, auth, req) {
     const myEmail = normEmail(auth.person['이메일']);
     const myName = String(auth.person['성명']).trim();
     const owns = readObjects(ss, SHEETS.SUBMISSIONS).some(r =>
-      String(r['파일ID']) === fileId && ((myEmail && normEmail(r['이메일']) === myEmail) || String(r['성명']).trim() === myName)
+      String(r['파일ID']) === fileId && isSamePerson(r, myEmail, myName)
     );
     if (!owns) return { ok: false, error: '열람 권한이 없습니다.' };
   }
@@ -768,7 +785,7 @@ function upsertCreditWithReplacement(ss, info) {
   const existing = readObjects(ss, SHEETS.CREDITS).find(r =>
     Number(r['학년도']) === Number(info.ay) &&
     String(r['항목ID']) === String(info.itemId) &&
-    ((pEmail && normEmail(r['이메일']) === pEmail) || String(r['성명']).trim() === String(info.name).trim())
+    isSamePerson(r, pEmail, String(info.name).trim())
   );
 
   if (existing) {
@@ -841,18 +858,18 @@ function handleSignInhouse(ss, auth, req) {
   const base64 = String(req.signatureBase64 || '').replace(/^data:image\/\w+;base64,/, '').trim();
   if (!base64) return { ok: false, error: '서명을 먼저 입력해 주세요.' };
 
+  if (!/^\d{6}$/.test(code)) return { ok: false, error: '연수 담당자가 알려준 6자리 코드를 입력해 주세요.' };
   const sessions = readObjects(ss, SHEETS.SESSIONS);
-  const sess = sessionId
-    ? sessions.find(s => String(s['연수ID']) === sessionId)
-    : sessions.find(s => String(s['코드']) === code);
-  if (!sess) return { ok: false, error: '해당 교내 연수를 찾을 수 없습니다.' };
+  // 코드가 맞아야 서명할 수 있다 (연수에 오지 않은 사람이 목록만 보고 서명하지 못하게)
+  const sess = sessions.find(s => String(s['코드']) === code && (!sessionId || String(s['연수ID']) === sessionId));
+  if (!sess) return { ok: false, error: '코드가 맞지 않습니다. 담당자에게 코드를 다시 확인해 주세요.' };
   if (String(sess['열림'] || 'Y').toUpperCase() !== 'Y') return { ok: false, error: '서명 접수가 마감된 연수입니다.' };
 
   const myEmail = normEmail(auth.person['이메일']);
   const myName = String(auth.person['성명']).trim();
   const already = readObjects(ss, SHEETS.SIGNS).some(s =>
     String(s['연수ID']) === String(sess['연수ID']) &&
-    ((myEmail && normEmail(s['이메일']) === myEmail) || String(s['성명']).trim() === myName)
+    isSamePerson(s, myEmail, myName)
   );
   if (already) return { ok: false, error: '이미 서명한 교내 연수입니다.' };
 
@@ -1004,7 +1021,14 @@ function handleSyncStaff(ss, auth, req) {
 function handleEditStaff(ss, auth, req) {
   if (!auth.isAdmin) return { ok: false, error: '관리자 권한이 필요합니다.' };
   const sh = ss.getSheetByName(SHEETS.STAFF);
-  const target = readObjects(ss, SHEETS.STAFF).find(s => String(s['ID']) === String(req.id) || String(s['성명']) === String(req.name));
+  const staffRows = readObjects(ss, SHEETS.STAFF);
+  // ID가 있으면 ID로만 찾는다 (동명이인의 PIN을 잘못 초기화하지 않도록). 이름은 한 명뿐일 때만.
+  let target = req.id ? staffRows.find(s => String(s['ID']) === String(req.id)) : null;
+  if (!target && !req.id) {
+    const byName = staffRows.filter(s => String(s['성명']).trim() === String(req.name || '').trim());
+    if (byName.length > 1) return { ok: false, error: '같은 이름이 여러 명입니다. 명단에 ID를 넣어 주세요.' };
+    target = byName[0];
+  }
   if (!target) return { ok: false, error: '교직원을 찾을 수 없습니다.' };
 
   if (req.dept !== undefined) target['부서'] = String(req.dept).trim();
@@ -1055,7 +1079,8 @@ function handleBatchInhouse(ss, auth, req) {
   const itemId = String(req.itemId || '').trim();
   const date = String(req.date || formatDateDot(new Date())).trim();
   const staffNames = Array.isArray(req.staffNames) ? req.staffNames : [];
-  if (!itemId || !staffNames.length) return { ok: false, error: '항목과 참석자를 선택해 주세요.' };
+  const staffIds = Array.isArray(req.staffIds) ? req.staffIds.map(String) : [];
+  if (!itemId || (!staffNames.length && !staffIds.length)) return { ok: false, error: '항목과 참석자를 선택해 주세요.' };
 
   const cfg = getConfigMap(ss);
   const ay = Number(cfg['학년도'] || getCurrentAcademicYear());
@@ -1063,9 +1088,12 @@ function handleBatchInhouse(ss, auth, req) {
   const allStaff = readObjects(ss, SHEETS.STAFF);
   let count = 0;
 
-  staffNames.forEach(name => {
-    const person = allStaff.find(s => String(s['성명']).trim() === String(name).trim() && String(s['재직상태'] || '재직') !== '전출');
-    if (!person) return;
+  const active = allStaff.filter(s => String(s['재직상태'] || '재직') !== '전출');
+  // ID로 보낸 경우 ID로, 예전 화면처럼 이름으로 보낸 경우 이름으로 찾는다
+  const targets = staffIds.length
+    ? active.filter(s => staffIds.indexOf(String(s['ID'])) !== -1)
+    : staffNames.map(name => active.find(s => String(s['성명']).trim() === String(name).trim())).filter(Boolean);
+  targets.forEach(person => {
     upsertCreditWithReplacement(ss, {
       ay: ay, name: person['성명'], email: person['이메일'] || '',
       itemId: itemId, date: date, certNo: '자체연수', method: '자체',
@@ -1180,8 +1208,7 @@ function rebuildStatusSheets() {
     const pName = String(person['성명']).trim();
     const doneSet = {};
     credits.forEach(c => {
-      const same = (pEmail && normEmail(c['이메일']) === pEmail) || String(c['성명']).trim() === pName;
-      if (!same) return;
+      if (!isSamePerson(c, pEmail, pName)) return;
       const std = standards.find(x => x.id === c['항목ID']);
       if (std && isCreditValidForCurrentPeriod(c, std, ay)) doneSet[std.id] = true;
     });
@@ -1348,11 +1375,56 @@ function matchCourseInSheet(ss, normKey) {
   const dict = readObjects(ss, SHEETS.DICT);
   for (let i = 0; i < dict.length; i++) {
     const k = String(dict[i]['정규화키'] || '');
-    if (k && (normKey.indexOf(k) !== -1 || k.indexOf(normKey) !== -1)) {
+    // 짧은 과정명이 긴 사전 키에 우연히 걸리지 않도록 역방향 포함은 6자 이상일 때만
+    if (k && (normKey.indexOf(k) !== -1 || (normKey.length >= 6 && k.indexOf(normKey) !== -1))) {
       return String(dict[i]['포함항목ID'] || '').split(',').map(x => x.trim()).filter(Boolean);
     }
   }
   return [];
+}
+
+// 같은 사람인지: 둘 다 이메일이 있으면 이메일로, 아니면 이름으로 (학교 계정 이메일을 넣어 두면 동명이인도 구분됨)
+function isSamePerson(row, email, name) {
+  const rEmail = normEmail(row['이메일']);
+  if (email && rEmail) return rEmail === email;
+  return String(row['성명'] || '').trim() === String(name || '').trim();
+}
+
+// 업로드 시작 때 기억해 둔 파일과 이름·폴더가 같고, 최근에 만든 파일인지 확인
+function verifyUploadedFile(auth, fileId) {
+  try {
+    const cache = CacheService.getScriptCache();
+    const raw = cache.get('upl:' + auth.token);
+    if (!raw) return null;
+    const expect = JSON.parse(raw);
+    const file = DriveApp.getFileById(fileId);
+    if (file.getName() !== expect.name) return null;
+    if (Date.now() - file.getDateCreated().getTime() > SESSION_TTL_SEC * 1000) return null;
+    const parents = file.getParents();
+    let inFolder = false;
+    while (parents.hasNext()) { if (parents.next().getId() === expect.folderId) { inFolder = true; break; } }
+    if (!inFolder) return null;
+    cache.remove('upl:' + auth.token);
+    return file;
+  } catch (err) {
+    return null;
+  }
+}
+
+// 제출을 지우면 확인대기(미분류) 목록에서도 빼고, 비면 행을 지운다
+function removeFromPending(ss, subId, teacherName) {
+  const sh = ss.getSheetByName(SHEETS.PENDING);
+  const subs = readObjects(ss, SHEETS.SUBMISSIONS);
+  readObjects(ss, SHEETS.PENDING).reverse().forEach(p => {
+    const ids = String(p['제출ID목록'] || '').split(',').filter(Boolean);
+    if (ids.indexOf(subId) === -1) return;
+    const restIds = ids.filter(x => x !== subId);
+    if (!restIds.length) { sh.deleteRow(p._row); return; }
+    const stillSubmits = subs.some(r => restIds.indexOf(String(r['제출ID'])) !== -1 && String(r['성명']).trim() === teacherName.trim());
+    p['제출ID목록'] = restIds.join(',');
+    if (!stillSubmits) p['제출자목록'] = String(p['제출자목록'] || '').split(',').filter(n => n.trim() && n.trim() !== teacherName.trim()).join(',');
+    updateRowByIndex(sh, SHEETS.PENDING, p._row, p);
+  });
 }
 
 function enforcePrivate(item) { try { item.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (ignore) {} }

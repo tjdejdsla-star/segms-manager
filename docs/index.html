@@ -60,7 +60,12 @@
       font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
       -webkit-font-smoothing: antialiased;
       user-select: none;
+      /* 한글은 단어 단위로 줄바꿈하고, 아주 긴 영문·번호는 칸 안에서 끊는다 */
+      word-break: keep-all;
+      overflow-wrap: anywhere;
     }
+    input, textarea, select { user-select: text; -webkit-user-select: text; }
+    .wrap-ko { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; min-width: 0; }
 
     .ambient-bg {
       position: fixed;
@@ -315,6 +320,9 @@
       .brand-bar { left: 12px; padding: 0 11px; gap: 7px; }
       .top-bar { right: 12px; padding: 0 11px; gap: 7px; }
       .brand-year { display: none; }
+      /* 360px 화면에서 위쪽 두 알약이 겹치지 않도록 연결 상태는 점만 남긴다 */
+      .top-conn-text, .top-conn-sep { display: none; }
+      #userLabel { max-width: 34vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     }
 
     .conn-dot { width: 6px; height: 6px; border-radius: 9999px; background: var(--ink-400); display: inline-block; }
@@ -529,6 +537,8 @@
       z-index: 2;
     }
     .matrix-table td { text-align: center; padding: 8px 6px; border-bottom: 1px solid var(--border-hairline); white-space: nowrap; }
+    .mx-view-btn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 9999px; border: 0; background: transparent; cursor: pointer; }
+    .mx-view-btn:hover, .mx-view-btn:focus-visible { background: rgba(15, 23, 42, 0.08); outline: none; }
 
     .redact-sheet {
       width: min(1060px, 96vw);
@@ -610,6 +620,10 @@
       color: #F8FAFC;
       font-size: 12.5px;
       font-weight: 500;
+      max-width: calc(100vw - 32px);
+      width: max-content;
+      text-align: center;
+      line-height: 1.45;
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
       transition: opacity 240ms var(--ease-out-quint), transform 260ms var(--ease-out-quint);
@@ -697,9 +711,9 @@
     <header class="floating-pill top-bar">
       <span class="inline-flex items-center gap-1.5 text-[11.5px] font-medium" style="color: var(--ink-500);">
         <span class="conn-dot" id="topConnDot"></span>
-        <span id="topConnText">로컬 데모</span>
+        <span id="topConnText" class="top-conn-text">로컬 데모</span>
       </span>
-      <span class="w-[1px] h-3" style="background: var(--border-control);"></span>
+      <span class="top-conn-sep w-[1px] h-3" style="background: var(--border-control);"></span>
       <span id="userLabel" class="text-[12.5px] font-medium" style="color: var(--ink-900);"></span>
       <span class="w-[1px] h-3" style="background: var(--border-control);"></span>
       <button id="logoutBtn" type="button" class="btn-text !p-0">로그아웃</button>
@@ -716,7 +730,7 @@
           <h2 id="detailTitle" class="text-[15.5px] font-semibold tracking-tight" style="color: var(--ink-900);"></h2>
           <span id="detailMeta" class="text-[12.5px] font-medium tabular-nums" style="color: var(--ink-500);"></span>
         </div>
-        <button id="detailCloseBtn" type="button" class="btn-glass-sm">접기</button>
+        <button id="detailCloseBtn" type="button" class="btn-glass-sm">닫기</button>
       </div>
       <div class="hairline no-print"></div>
       <div id="detailBody" class="detail-body"></div>
@@ -827,12 +841,12 @@
       { id: "m04", label: "가정폭력",   full: "가정폭력 예방",           cycle: "매년",     deadline: "08-31", newDeadline: "05-31", target: "전체", dept: "보건실",     recommended: "4대폭력 예방 통합교육 (서울시교육연수원)", keywords: ["가정폭력"], enabled: true },
       { id: "m05", label: "아동학대",   full: "아동학대 신고의무자",     cycle: "매년",     deadline: "08-31", newDeadline: "05-31", target: "전체", dept: "생활안전부", recommended: "아동학대 신고의무자 교육 (중앙교육연수원)", keywords: ["아동학대"], enabled: true },
       { id: "m06", label: "장애인학대", full: "장애인학대 신고의무자",   cycle: "매년",     deadline: "08-31", newDeadline: "",      target: "전체", dept: "상담복지부", recommended: "장애인학대 신고의무자 (서울시교육연수원)", keywords: ["장애인학대"], enabled: true },
-      { id: "m07", label: "장애인식",   full: "장애인식 개선",           cycle: "매년",     deadline: "08-31", newDeadline: "",      target: "전체", dept: "상담복지부", recommended: "직장 내 장애인 인식개선 (장애인고용공단)", keywords: ["장애인식", "장애이해"], enabled: true },
+      { id: "m07", label: "장애인식",   full: "장애인식 개선",           cycle: "매년",     deadline: "08-31", newDeadline: "",      target: "전체", dept: "상담복지부", recommended: "직장 내 장애인 인식개선 (장애인고용공단)", keywords: ["장애인식", "장애인인식", "장애이해"], enabled: true },
       { id: "m08", label: "긴급복지",   full: "긴급복지 신고의무자",     cycle: "매년",     deadline: "08-31", newDeadline: "",      target: "전체", dept: "상담복지부", recommended: "긴급복지 신고의무자 (한국보건복지인재원)", keywords: ["긴급복지", "긴급지원"], enabled: true },
       { id: "m09", label: "생명존중",   full: "생명존중(자살예방)",      cycle: "매년",     deadline: "02-28", newDeadline: "",      target: "교원", dept: "상담복지부", recommended: "생명존중 및 자살예방 (서울시교육연수원)", keywords: ["생명존중", "자살예방", "게이트키퍼"], enabled: true },
       { id: "m10", label: "인성",       full: "인성교육",                cycle: "매년",     deadline: "02-28", newDeadline: "",      target: "교원", dept: "생활안전부", recommended: "인성교육 직무연수 (서울시교육연수원)", keywords: ["인성교육", "인성"], enabled: true },
       { id: "m11", label: "학교폭력",   full: "학교폭력 예방",           cycle: "학기별",   deadline: "08-31", newDeadline: "",      target: "전체", dept: "생활안전부", recommended: "학교폭력 예방교육 (서울시교육연수원)", keywords: ["학교폭력", "학폭"], enabled: true },
-      { id: "m12", label: "교권보호",   full: "교육활동 침해 예방",      cycle: "매년",     deadline: "02-28", newDeadline: "",      target: "교원", dept: "교무부",     recommended: "교육활동 보호 연수 (서울시교육연수원)", keywords: ["교권", "교육활동침해"], enabled: true },
+      { id: "m12", label: "교권보호",   full: "교육활동 침해 예방",      cycle: "매년",     deadline: "02-28", newDeadline: "",      target: "교원", dept: "교무부",     recommended: "교육활동 보호 연수 (서울시교육연수원)", keywords: ["교권", "교육활동침해", "교육활동보호"], enabled: true },
       { id: "m13", label: "부패방지",   full: "부패방지(청렴)",          cycle: "매년",     deadline: "08-18", newDeadline: "08-18", target: "전체", dept: "연구부",     recommended: "청렴·반부패 종합과정 (서울시교육연수원)", keywords: ["부패방지", "청렴", "이해충돌", "갑질"], enabled: true },
       { id: "m14", label: "부정청탁",   full: "부정청탁 금지",           cycle: "매년",     deadline: "08-18", newDeadline: "08-18", target: "전체", dept: "연구부",     recommended: "청탁금지법 이해 (국민권익위원회)", keywords: ["부정청탁", "청탁금지"], enabled: true },
       { id: "m15", label: "행동강령",   full: "공무원 행동강령",         cycle: "매년",     deadline: "08-18", newDeadline: "08-18", target: "전체", dept: "연구부",     recommended: "공무원 행동강령 (서울시교육연수원)", keywords: ["행동강령"], enabled: true },
@@ -919,6 +933,11 @@
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       if (d > today) return "이수일이 오늘보다 미래 날짜입니다. 날짜를 확인해 주세요.";
+      const ay = Number(state.academicYear || 0);
+      if (ay && d < new Date(ay, 2, 1)) {
+        const threeYearsAgoAy = new Date(today.getFullYear() - 3, today.getMonth(), today.getDate());
+        if (d >= threeYearsAgoAy) return `${ay}학년도(${ay}.03.01) 이전 날짜입니다. 매년 받는 연수는 올해 이수로 인정되지 않을 수 있어요.`;
+      }
       const threeYearsAgo = new Date(today.getFullYear() - 3, today.getMonth(), today.getDate());
       if (d < threeYearsAgo) return "이수일이 3년 이전 날짜입니다. 올해 인정 여부를 확인해 주세요.";
       return "";
@@ -1169,7 +1188,8 @@
       state.user = userObj;
       getCurrentStaffRecord();
       const isMgr = userObj.role === "admin" || userObj.role === "manager";
-      userLabel.textContent = isMgr ? (userObj.name === "관리자" ? "관리자" : `${userObj.name} · 관리자`) : userObj.name;
+      const roleWord = userObj.role === "admin" ? "관리자" : "담당";
+      userLabel.textContent = isMgr ? (userObj.name === "관리자" ? "관리자" : `${userObj.name} · ${roleWord}`) : userObj.name;
 
       // QR 코드로 접속한 경우 교내 서명 카드(index 2)로 바로 이동
       const openSess = (state.store.sessions || []).filter(s => s.open);
@@ -1588,9 +1608,9 @@
         <div class="flex items-baseline justify-between pb-2 border-b" style="border-color: var(--border-hairline);">
           <div class="flex items-baseline gap-2.5 min-w-0">
             <span class="tabular-nums text-[20px] font-semibold tracking-tight" style="color: var(--ink-900);">${m.done} / ${m.total}</span>
-            <span class="text-[11.5px] truncate tabular-nums" style="color: var(--ink-500);">${dueLine}</span>
+            <span class="text-[11.5px] truncate tabular-nums" style="color: var(--ink-500);" title="${dueLine}">${dueLine}</span>
           </div>
-          <div class="flex items-center gap-3 text-[11px] shrink-0" style="color: var(--ink-500);">
+          <div class="hidden sm:flex items-center gap-3 text-[11px] shrink-0" style="color: var(--ink-500);">
             <span class="inline-flex items-center gap-1.5"><span class="dot dot-filled dot-sm"></span>완료</span>
             <span class="inline-flex items-center gap-1.5"><span class="dot dot-empty dot-sm"></span>미이수</span>
           </div>
@@ -1613,13 +1633,13 @@
     function renderSubmitBody() {
       return `
         <div class="upload-surface" tabindex="0">
-          <input type="file" class="hidden cert-file-input" accept=".pdf,.jpg,.jpeg,.png" />
+          <input type="file" class="hidden cert-file-input" accept=".pdf,image/*" />
           <span class="text-[14.5px] font-semibold tracking-tight" style="color: var(--ink-900);">이수증 올리기 · 끌어놓기 · Ctrl+V</span>
           <span class="text-[11.5px]" style="color: var(--ink-500);">${esc(state.lastNotice || "과정명 자동 인식 · 주민번호 로컬 가림")}</span>
         </div>
         <div class="flex items-center justify-between pt-3">
           <span class="text-[11.5px]" style="color: var(--ink-400);">원본 기기 내 처리</span>
-          <button type="button" class="btn-text sample-cert-btn">샘플 테스트</button>
+          ${isLiveServer() ? "" : `<button type="button" class="btn-text sample-cert-btn">샘플 테스트</button>`}
         </div>
       `;
     }
@@ -1634,7 +1654,7 @@
         <div class="flex items-center gap-2 mb-2.5">
           <select class="glass-select !py-1.5 !text-[12px] flex-1 sign-session-sel">
             <option value="">일반 이수 확인 서명</option>
-            ${openSess.map(s => `<option value="${esc(s.id)}" ${selected && selected.id === s.id ? "selected" : ""}>${esc(s.title)} (${esc(s.code)})</option>`).join("")}
+            ${openSess.map(s => `<option value="${esc(s.id)}" ${selected && selected.id === s.id ? "selected" : ""}>${esc(s.title)}${s.code ? ` (${esc(s.code)})` : ""}</option>`).join("")}
           </select>
           <input type="text" inputmode="numeric" maxlength="6" class="glass-input !w-24 !py-1.5 !text-[12px] tabular-nums sign-code-inp" placeholder="6자리 코드" value="${esc(state.qrCodeParam)}" />
         </div>
@@ -1681,8 +1701,11 @@
             return `
               <div class="flex items-center justify-between gap-3">
                 <span class="text-[12px] font-medium w-12 truncate" style="color: var(--ink-900);">${esc(person.name)}</span>
-                <div class="flex items-center gap-[4px] flex-1 justify-between">
+                <div class="hidden sm:flex items-center gap-[4px] flex-1 justify-between">
                   ${items.map(m => `<span class="dot dot-sm ${person.records?.[m.id]?.completed ? "dot-filled" : "dot-empty"}"></span>`).join("")}
+                </div>
+                <div class="sm:hidden flex-1 h-[5px] rounded-full overflow-hidden" style="background: var(--border-hairline);">
+                  <div class="h-full rounded-full" style="width: ${items.length ? Math.round(doneCount / items.length * 100) : 0}%; background: var(--ink-900);"></div>
                 </div>
                 <span class="tabular-nums text-[11px] w-9 text-right" style="color: var(--ink-500);">${doneCount}/${items.length}</span>
               </div>
@@ -1698,12 +1721,17 @@
       const base64 = dataUrl.split(",")[1];
       const me = getCurrentStaffRecord();
 
-      const targetSess = (state.store.sessions || []).find(s => (sessionId && s.id === sessionId) || (code && s.code === code));
+      const codeStr = String(code || "").replace(/\D/g, "");
+      let targetSess = (state.store.sessions || []).find(s => (sessionId && s.id === sessionId) || (codeStr && s.code && s.code === codeStr));
+      // 교사 화면에는 코드가 없으므로, 코드만 입력한 경우에도 교내 연수 서명으로 보낸다
+      if (!targetSess && codeStr && isLiveServer()) targetSess = { id: "", title: "교내 연수", code: codeStr };
 
       if (targetSess) {
         if (isLiveServer()) {
+          const sendCode = codeStr || targetSess.code || "";
+          if (!/^\d{6}$/.test(sendCode)) { showToast("담당자가 알려준 6자리 코드를 입력해 주세요."); return false; }
           try {
-            const res = await apiPost("signInhouse", { sessionId: targetSess.id, code: targetSess.code, signatureBase64: base64 });
+            const res = await apiPost("signInhouse", { sessionId: targetSess.code ? targetSess.id : "", code: sendCode, signatureBase64: base64 });
             if (!res?.ok) throw new Error(res?.error || "서명 실패");
             if (res.bootstrap) applyServerBootstrap(res.bootstrap);
           } catch (err) {
@@ -1723,6 +1751,8 @@
           saveStore(state.store);
         }
         state.qrCodeParam = "";
+        // 주소창의 ?code= 를 지워 새로고침해도 다시 서명 화면으로 오지 않게
+        if (location.search.includes("code=")) history.replaceState(null, "", location.pathname);
         refreshAllCards();
         showToast(`${targetSess.title} 서명 및 이수 반영 완료`);
         return true;
@@ -1755,6 +1785,8 @@
         const sampleBtn = cardEl.querySelector(".sample-cert-btn");
         if (surface && input) {
           surface.addEventListener("click", () => input.click());
+          surface.setAttribute("role", "button");
+          surface.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
           input.addEventListener("change", () => { if (input.files?.[0]) processCertificateFile(input.files[0]); input.value = ""; });
           surface.addEventListener("dragover", (e) => { e.preventDefault(); surface.classList.add("is-dragover"); });
           surface.addEventListener("dragleave", () => surface.classList.remove("is-dragover"));
@@ -1809,6 +1841,7 @@
 
     function openRedactModal() {
       redactState.isOpen = true;
+      redactState.dateGuessed = false;
       workspace.classList.add("is-receded");
       redactBackdrop.classList.add("is-open");
       redactBackdrop.setAttribute("aria-hidden", "false");
@@ -1831,11 +1864,13 @@
     document.getElementById("redactPrevPage").addEventListener("click", () => { if (redactState.pageIdx > 0) { redactState.pageIdx--; updatePageNav(); renderRedactionCanvas(); } });
     document.getElementById("redactNextPage").addEventListener("click", () => { if (redactState.pageIdx < redactState.pages.length - 1) { redactState.pageIdx++; updatePageNav(); renderRedactionCanvas(); } });
     recCourseName.addEventListener("input", () => { redactState.manualMatched = null; updateMatchedPreview(); });
-    recDate.addEventListener("input", updateDateWarnBox);
+    recDate.addEventListener("input", () => { redactState.dateGuessed = false; updateDateWarnBox(); });
     redactNoInfoCheck.addEventListener("change", updateRedactionControls);
 
     function updateDateWarnBox() {
-      const w = checkDateWarning(recDate.value);
+      const w = redactState.dateGuessed
+        ? "이수일을 찾지 못해 오늘 날짜를 넣었습니다. 이수증의 날짜로 고쳐 주세요."
+        : checkDateWarning(recDate.value);
       recDateWarn.textContent = w;
       recDateWarn.classList.toggle("hidden", !w);
     }
@@ -1850,14 +1885,10 @@
       const res = matchCourseToItems(recCourseName.value, state.store.courseDict);
       const selectedIds = redactState.manualMatched !== null ? redactState.manualMatched : res.matched;
 
-      if (res.mode === "자동분류") {
-        recMatchCount.textContent = `${res.matched.length}개 항목 (자동 분류)`;
-        recMatchedItems.innerHTML = res.matched.map(id => {
-          const item = items.find(m => m.id === id);
-          return `<div class="flex items-center gap-2 text-[12px]" style="color: var(--ink-900);"><span class="dot dot-filled dot-sm"></span><span class="truncate">${esc(item ? item.full : id)}</span></div>`;
-        }).join("");
-      } else {
-        recMatchCount.textContent = selectedIds.length ? `${selectedIds.length}개 선택` : "미분류 (담당자 연결)";
+      // 자동 분류여도 체크 상자를 그대로 보여 줘서, 잘못 잡힌 항목은 바로 고칠 수 있게 한다
+      {
+        const autoNote = redactState.manualMatched === null && res.mode === "자동분류" ? " (자동 분류)" : "";
+        recMatchCount.textContent = selectedIds.length ? `${selectedIds.length}개 선택${autoNote}` : "미분류 (담당자 연결)";
         recMatchedItems.innerHTML = items.map(item => {
           const checked = selectedIds.includes(item.id);
           return `
@@ -1974,41 +2005,66 @@
       return out;
     }
 
+    // 한 줄의 단어들을 이어 붙인 문자열과, 각 글자가 어느 단어의 몇 번째 글자인지 표를 만든다
+    function lineCharMap(line) {
+      let str = "";
+      const spans = [];
+      line.words.forEach((w, wi) => {
+        if (wi > 0) str += " ";
+        spans.push({ wi, start: str.length, end: str.length + w.text.length });
+        str += w.text;
+      });
+      return { str, spans };
+    }
+
+    // 문자열 구간 [a, b) 를 실제 화면 상자로 바꾼다 (단어 일부만 걸쳐도 그 부분만)
+    function rangeToBox(line, map, a, b) {
+      const slices = [];
+      for (const sp of map.spans) {
+        const o0 = Math.max(a, sp.start), o1 = Math.min(b, sp.end);
+        if (o1 <= o0) continue;
+        const w = line.words[sp.wi];
+        const len = Math.max(1, sp.end - sp.start);
+        slices.push({ x: w.x + w.w * (o0 - sp.start) / len, y: w.y, w: Math.max(4, w.w * (o1 - o0) / len), h: w.h });
+      }
+      return slices.length ? mergeWordBoxes(slices, 6, 4) : null;
+    }
+
+    // 주민번호·생년월일·전화번호처럼 가려야 할 글자 구간을 찾는다 (여러 단어로 쪼개져 있어도 찾음)
+    function findSensitiveRanges(str, isPeriodLine) {
+      const ranges = [];
+      const add = (a, b) => { if (b > a) ranges.push([a, b]); };
+      const sp = (word) => word.split("").join("\\s*");
+      const labelRe = new RegExp(`(${["생년월일", "주민등록번호", "주민번호", "연락처", "휴대전화", "휴대폰", "전화번호"].map(sp).join("|")})\\s*[:：]?\\s*`, "g");
+      let m;
+      while ((m = labelRe.exec(str))) {
+        const valStart = m.index + m[0].length;
+        const val = str.slice(valStart).match(/^[\d\s.\-/~*●○xX년월일()]+/);
+        if (val && /\d/.test(val[0])) add(valStart, valStart + val[0].replace(/\s+$/, "").length);
+      }
+      const patterns = [
+        /\d{6}\s*[-~]\s*[\d*●○xX]{1,7}/g,                                   // 주민번호 (쪼개진 경우 포함)
+        /01[016789]\s*[-.\s]?\s*\d{3,4}\s*[-.\s]?\s*\d{4}/g,                 // 휴대전화
+        /\(\s*\d{2,4}\s*[.\-/]\s*\d{1,2}\s*[.\-/]\s*\d{1,2}\s*\.?\s*\)/g     // 괄호 안 생년월일
+      ];
+      for (const re of patterns) { while ((m = re.exec(str))) add(m.index, m.index + m[0].length); }
+      if (!isPeriodLine) {
+        // 단독 생년월일 (예: 94.06.16 · 1994.6.16 · 2001.04.05) — 연수기간 줄은 제외
+        const birthRe = /(?:^|\s)((?:19\d{2}|200[0-6]|[5-9]\d|0\d)\s*[.\-/]\s*(?:0?[1-9]|1[0-2])\s*[.\-/]\s*(?:0?[1-9]|[12]\d|3[01])\.?)(?=\s|$)/g;
+        while ((m = birthRe.exec(str))) { const s0 = m.index + m[0].indexOf(m[1]); add(s0, s0 + m[1].length); }
+      }
+      return ranges;
+    }
+
     function detectSensitiveBoxes(words) {
       const lines = groupWordsIntoLines(words);
       const boxes = [];
-      const rrnRe = /\d{6}\s*[-~]\s*[\d*●○xX]{1,7}/;
-      const phoneRe = /01[016789][-\.\s]?\d{3,4}[-\.\s]?\d{4}/;
-      const parenBirthRe = /\(\d{2,4}[\.\-/]\d{1,2}[\.\-/]\d{1,2}\)/;
-      const shortBirthRe = /^(?:19\d{2}|[5-9]\d|0\d)[\.\-/](0?[1-9]|1[0-2])[\.\-/](0?[1-9]|[12]\d|3[01])\.?$/;
-      const sensitiveLabelRe = /(생년월일|주민등록번호|주민번호|연락처|휴대전화)/;
-
       for (const line of lines) {
-        // 1. 행 단위 라벨 감지 (예: "생 년 월 일 : 94.06.16.", "주 민 번 호 : 940616-1******")
-        if (sensitiveLabelRe.test(line.compact)) {
-          const colonIdx = line.words.findIndex(w => w.text.includes(":") || w.text.includes("："));
-          let valWords = [];
-          if (colonIdx !== -1) {
-            const colonWord = line.words[colonIdx];
-            const afterColon = colonWord.text.replace(/^.*[:：]\s*/, "").trim();
-            if (afterColon) valWords.push({ ...colonWord, x: colonWord.x + colonWord.w * 0.45, w: colonWord.w * 0.55 });
-            valWords.push(...line.words.slice(colonIdx + 1));
-          } else {
-            const labelEnd = line.words.findIndex(w => /[일호처화]$/.test(w.text));
-            if (labelEnd !== -1 && labelEnd < line.words.length - 1) valWords = line.words.slice(labelEnd + 1);
-          }
-          if (valWords.length) boxes.push(mergeWordBoxes(valWords, 7, 5));
-        }
-
-        // 2. 인라인 패턴 감지 (주민번호, 휴대전화, 괄호 생년월일, 단독 6자리 생년월일)
-        const isPeriodLine = line.compact.includes("~") || line.compact.includes("연수기간");
-        for (const w of line.words) {
-          const t = w.text.trim();
-          if (rrnRe.test(t) || phoneRe.test(t) || parenBirthRe.test(t)) {
-            boxes.push({ x: Math.max(0, w.x - 6), y: Math.max(0, w.y - 4), w: w.w + 12, h: w.h + 8, source: "auto" });
-          } else if (!isPeriodLine && shortBirthRe.test(t)) {
-            boxes.push({ x: Math.max(0, w.x - 6), y: Math.max(0, w.y - 4), w: w.w + 12, h: w.h + 8, source: "auto" });
-          }
+        const map = lineCharMap(line);
+        const isPeriodLine = /[~∼]/.test(line.compact) || /(연수기간|교육기간|이수기간|발급일|이수일|수료일)/.test(line.compact);
+        for (const [a, b] of findSensitiveRanges(map.str, isPeriodLine)) {
+          const box = rangeToBox(line, map, a, b);
+          if (box) boxes.push(box);
         }
       }
       return dedupeBoxes(boxes);
@@ -2018,42 +2074,61 @@
       return `${y}.${String(Number(m)).padStart(2, "0")}.${String(Number(d)).padStart(2, "0")}`;
     }
 
+    // "과 정 명 : 값" 처럼 띄어 쓴 라벨까지 떼어 내고 값만 남긴다
+    function stripLeadingLabel(text, labels) {
+      const sp = (word) => word.split("").join("\\s*");
+      const re = new RegExp(`^\\s*(?:${labels.map(sp).join("|")})\\s*[:：]?\\s*`);
+      return String(text || "").replace(re, "").trim();
+    }
+
+    const DATE_RE_G = /(20\d{2})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})/g;
+
     function extractMetadataFromLines(lines, fallbackText) {
       const allLines = Array.isArray(lines) ? lines : [];
       const joinedLines = allLines.map(l => l.text).join("\n") || String(fallbackText || "");
 
-      // 1. 이수번호 ("제 서울교육연수원-원격-유초중등-직무-2026-150261 호" 포함)
+      // 1. 이수번호 ("제 서울교육연수원-원격-유초중등-직무-2026-150261 호" 포함, 숫자가 있어야 번호로 인정)
+      const NO_LABELS = ["이수증번호", "이수번호", "증서번호", "수료번호", "발급번호", "수료증번호"];
       let certNo = "";
       for (const l of allLines) {
-        const m1 = l.text.match(/(제\s*[A-Za-z0-9가-힣\-_·\s]{4,}\s*호)/);
-        if (m1) { certNo = m1[1].replace(/\s+/g, " ").trim(); break; }
-        if (/(이수번호|증서번호|수료번호)/.test(l.compact)) {
-          const after = l.text.replace(/^.*[:：]\s*/, "").trim();
-          if (after && after.length >= 4) { certNo = after; break; }
+        const m1 = l.text.match(/(제\s*[A-Za-z0-9가-힣\-_·\s]{4,}?\s*호)(?![가-힣])/);
+        if (m1 && /\d/.test(m1[1])) { certNo = m1[1].replace(/\s+/g, " ").trim(); break; }
+        if (new RegExp(`^(${NO_LABELS.join("|")})`).test(l.compact)) {
+          const after = /[:：]/.test(l.text) ? l.text.replace(/^.*?[:：]\s*/, "") : stripLeadingLabel(l.text, NO_LABELS);
+          const tok = after.match(/[A-Za-z0-9가-힣\-_]*\d[A-Za-z0-9가-힣\-_]*/);
+          if (tok && tok[0].length >= 4) { certNo = tok[0]; break; }
         }
       }
-      if (!certNo) {
-        const m = joinedLines.match(/(제\s*[A-Za-z0-9가-힣\-_·\s]{4,}\s*호)/) || joinedLines.match(/(?:이수번호|증서번호|수료번호)\s*[:：]?\s*([A-Za-z0-9가-힣\-_]{4,})/);
-        if (m) certNo = m[1].replace(/\s+/g, " ").trim();
-      }
 
-      // 2. 과정명 (여러 줄 이어쓰기 지원 + 띄어쓴 라벨 "과 정 명 :" 인식)
+      // 2. 과정명 (줄 맨 앞 라벨만 인정, 여러 줄 이어쓰기 지원, 띄어 쓴 라벨 "과 정 명 :" 인식)
+      const COURSE_LABELS = ["연수과정명", "교육과정명", "과정명", "연수명", "교육명", "강좌명"];
       let courseName = "";
-      const nextLabelRe = /^(성명|생년월일|주민|직급|직위|소속|근무기관|연수기간|연수종류|이수시간|이수일|수료일|발급일|위와같이)/;
-      const courseIdx = allLines.findIndex(l => /(과정명|연수명|교육과정)/.test(l.compact.split(/[:：]/)[0] || ""));
+      const nextLabelRe = /^(성명|생년월일|주민|직급|직위|직렬|소속|근무기관|기관명|연수기관|교육기관|연수기간|교육기간|이수기간|연수일|교육일|연수종류|이수시간|교육시간|학점|이수일|수료일|발급일|발급번호|이수번호|증서번호|수료번호|위사람|위의|위와같이|20\d{2}년)/;
+      const courseIdx = allLines.findIndex(l => new RegExp(`^(${COURSE_LABELS.join("|")})`).test(l.compact));
       if (courseIdx !== -1) {
         const firstLine = allLines[courseIdx];
         const colonIdx = firstLine.words.findIndex(w => w.text.includes(":") || w.text.includes("："));
         let valStartX = 0;
-        let parts = [];
+        const parts = [];
         if (colonIdx !== -1) {
+          const colonWord = firstLine.words[colonIdx];
+          const tail = colonWord.text.replace(/^.*?[:：]/, "").trim();
           const afterWords = firstLine.words.slice(colonIdx + 1);
-          if (afterWords.length) {
-            valStartX = afterWords[0].x;
-            parts.push(afterWords.map(w => w.text).join(" "));
-          }
+          if (tail) { parts.push(tail); valStartX = colonWord.x + colonWord.w * 0.5; }
+          else if (afterWords.length) valStartX = afterWords[0].x;
+          if (afterWords.length) parts.push(afterWords.map(w => w.text).join(" "));
         } else {
-          parts.push(firstLine.text.replace(/^.*(?:과정명|연수명|교육과정)\s*[:：]?\s*/, "").trim());
+          const value = stripLeadingLabel(firstLine.text, COURSE_LABELS);
+          if (value) {
+            parts.push(value);
+            // 라벨이 끝나는 단어 다음 단어의 x를 값 시작점으로 본다
+            const labelLen = firstLine.compact.length - value.replace(/\s+/g, "").length;
+            let acc = 0;
+            for (const w of firstLine.words) {
+              if (acc >= labelLen) { valStartX = w.x; break; }
+              acc += w.text.replace(/\s+/g, "").length;
+            }
+          }
         }
 
         // 이어지는 줄 병합 (라벨 없이 값 영역에서 이어지는 줄)
@@ -2063,7 +2138,7 @@
           const nl = allLines[i];
           if (nl.y - prevY > Math.max(26, baseH * 2.3)) break;
           if (nextLabelRe.test(nl.compact)) break;
-          if (nl.words.some(w => (w.text === ":" || w.text === "：") && w.x < valStartX)) break;
+          if (/[:：]/.test(nl.text)) break;
           if (valStartX > 0 && nl.words[0].x < valStartX - 35) break;
           parts.push(nl.text);
           prevY = nl.y;
@@ -2071,9 +2146,9 @@
         // 줄바꿈으로 잘린 한글 단어 이어붙이기 (예: "정" + "보보안" -> "정보보안")
         courseName = parts.reduce((acc, cur) => {
           if (!acc) return cur;
-          if (/[가-힣,]$/.test(acc) && /^[가-힣,]/.test(cur)) return acc + cur;
+          if (/[가-힣,]$/.test(acc) && /^[가-힣,]/.test(cur) && !/\s/.test(acc.slice(-2))) return acc + cur;
           return acc + " " + cur;
-        }, "").replace(/\s+,/g, ",").trim();
+        }, "").replace(/\s+,/g, ",").replace(/\s{2,}/g, " ").trim();
       }
 
       if (!courseName) {
@@ -2083,19 +2158,21 @@
         }
       }
 
-      // 3. 이수일 (연수기간 종료일 우선 -> 이수일/발급일 -> 하단 "2026년 7월 15일")
+      // 3. 이수일 (연수기간 끝나는 날 우선 -> 이수일/수료일/발급일 -> 하단 "2026년 7월 15일")
+      //    "2026. 7. 15." 처럼 띄어 쓴 날짜도 읽는다
+      const datesIn = (text) => Array.from(String(text).matchAll(DATE_RE_G));
       let date = "";
       for (const l of allLines) {
-        if (l.compact.includes("연수기간") || l.compact.includes("교육기간")) {
-          const m = l.text.match(/[~\-]\s*(20\d{2})[\.\-/](\d{1,2})[\.\-/](\d{1,2})/);
-          if (m) { date = normalizeDateDigits(m[1], m[2], m[3]); break; }
+        if (/(연수기간|교육기간|이수기간|연수일|교육일|교육일자|연수일자)/.test(l.compact)) {
+          const ds = datesIn(l.text);
+          if (ds.length) { const m = ds[ds.length - 1]; date = normalizeDateDigits(m[1], m[2], m[3]); break; }
         }
       }
       if (!date) {
         for (const l of allLines) {
-          if (/(이수일|수료일|발급일)/.test(l.compact)) {
-            const m = l.text.match(/(20\d{2})[\.\-/년]\s*(\d{1,2})[\.\-/월]\s*(\d{1,2})/);
-            if (m) { date = normalizeDateDigits(m[1], m[2], m[3]); break; }
+          if (/(이수일|수료일|발급일|이수일자|수료일자)/.test(l.compact)) {
+            const ds = datesIn(l.text);
+            if (ds.length) { const m = ds[0]; date = normalizeDateDigits(m[1], m[2], m[3]); break; }
           }
         }
       }
@@ -2106,15 +2183,49 @@
         }
       }
       if (!date) {
-        const m = joinedLines.match(/(20\d{2})[\.\-/년]\s*(\d{1,2})[\.\-/월]\s*(\d{1,2})/);
-        if (m) date = normalizeDateDigits(m[1], m[2], m[3]);
+        const ds = datesIn(joinedLines);
+        if (ds.length) { const m = ds[ds.length - 1]; date = normalizeDateDigits(m[1], m[2], m[3]); }
       }
 
-      return { courseName, certNo, date: date || formatToday() };
+      return { courseName, certNo, date: date || formatToday(), dateFound: Boolean(date) };
+    }
+
+    // 글자 읽기(OCR): 작업자를 한 번만 만들어 재사용하고, 진행률을 % 로 보여 준다
+    let ocrWorkerPromise = null;
+    let ocrProgressLabel = "";
+    function getOcrWorker() {
+      if (!ocrWorkerPromise && window.Tesseract?.createWorker) {
+        ocrWorkerPromise = Tesseract.createWorker("kor+eng", 1, {
+          logger: (msg) => {
+            if (msg && msg.status === "recognizing text" && typeof msg.progress === "number") {
+              redactStatusText.textContent = `${ocrProgressLabel} 글자 읽는 중 ${Math.round(msg.progress * 100)}%`;
+            } else if (msg && /loading|initializ/.test(String(msg.status || ""))) {
+              redactStatusText.textContent = "글자 인식 준비 중... (처음 한 번은 시간이 걸려요)";
+            }
+          }
+        }).catch(err => { ocrWorkerPromise = null; throw err; });
+      }
+      return ocrWorkerPromise;
+    }
+    async function runOcr(canvas, label) {
+      ocrProgressLabel = label || "";
+      const worker = await getOcrWorker();
+      const ocr = worker ? await worker.recognize(canvas) : await Tesseract.recognize(canvas, "kor+eng");
+      const words = (ocr.data.words || []).map(w => ({ text: w.text, x: w.bbox.x0, y: w.bbox.y0, w: w.bbox.x1 - w.bbox.x0, h: w.bbox.y1 - w.bbox.y0 }));
+      return { text: ocr.data.text || "", words };
     }
 
     async function processCertificateFile(file) {
       if (file.size > 15 * 1024 * 1024) { showToast("15MB 이하 파일만 올릴 수 있습니다."); return; }
+      if (/\.(heic|heif)$/i.test(file.name) || /heic|heif/i.test(file.type)) {
+        showToast("아이폰 HEIC 사진은 읽을 수 없어요. 사진 앱에서 JPG로 저장하거나 화면을 캡처해서 올려 주세요.");
+        return;
+      }
+      const isPdf = file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+      if (!isPdf && !/^image\//.test(file.type) && !/\.(jpe?g|png|webp|gif|bmp)$/i.test(file.name)) {
+        showToast("PDF나 사진 파일만 올릴 수 있습니다.");
+        return;
+      }
       openRedactModal();
       redactStatusText.textContent = "문서 분석 중...";
       redactSubmitBtn.disabled = true; redactNoInfoCheck.checked = false;
@@ -2122,7 +2233,8 @@
 
       try {
         let fullTextAll = "", allPageLines = [], method = "PDF";
-        if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+        let metaLines = null;
+        if (isPdf) {
           const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
           const numPages = Math.min(pdf.numPages, 10);
           for (let i = 1; i <= numPages; i++) {
@@ -2142,15 +2254,22 @@
               });
             let pageText = tc.items.map(it => it.str).join(" ");
             if (pageText.trim().length < 10 && window.Tesseract) {
-              redactStatusText.textContent = `${i}/${numPages}쪽 OCR 분석 중...`;
+              redactStatusText.textContent = `${i}/${numPages}쪽 글자 읽는 중...`;
               method = "OCR";
-              const ocr = await Tesseract.recognize(c, "kor+eng");
-              pageText = ocr.data.text || "";
-              words = (ocr.data.words || []).map(w => ({ text: w.text, x: w.bbox.x0, y: w.bbox.y0, w: w.bbox.x1 - w.bbox.x0, h: w.bbox.y1 - w.bbox.y0 }));
+              // 스캔 PDF는 더 크게 다시 그려서 읽어야 한글 인식률이 올라간다 (좌표는 화면 크기로 되돌림)
+              const hiScale = 2.8 / 1.8;
+              const vpHi = page.getViewport({ scale: 2.8 });
+              const hc = document.createElement("canvas"); hc.width = Math.round(vpHi.width); hc.height = Math.round(vpHi.height);
+              await page.render({ canvasContext: hc.getContext("2d"), viewport: vpHi }).promise;
+              const ocr = await runOcr(hc, `${i}/${numPages}쪽`);
+              pageText = ocr.text;
+              words = ocr.words.map(w => ({ text: w.text, x: w.x / hiScale, y: w.y / hiScale, w: w.w / hiScale, h: w.h / hiScale }));
             }
             fullTextAll += "\n" + pageText;
             const pageLines = groupWordsIntoLines(words);
             if (i === 1) allPageLines = pageLines;
+            // 과정명이 있는 첫 쪽을 정보 읽기에 쓴다 (1쪽이 표지인 경우 대비)
+            if (!metaLines && pageLines.some(l => /(과정명|연수명|교육명|이수번호)/.test(l.compact))) metaLines = pageLines;
             const autoBoxes = detectSensitiveBoxes(words);
             redactState.pages.push({ canvas: c, autoBoxes, boxes: JSON.parse(JSON.stringify(autoBoxes)) });
           }
@@ -2159,27 +2278,38 @@
           const url = URL.createObjectURL(file);
           const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
           const c = document.createElement("canvas");
+          // 화면·가림용은 1400px, 글자 읽기는 작은 사진을 1800px까지 키워서 읽는다
           c.width = Math.min(1400, img.naturalWidth); c.height = Math.round(c.width * (img.naturalHeight / img.naturalWidth));
           c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          const ocrW = Math.max(c.width, Math.min(1800, img.naturalWidth * 2));
+          const oc = document.createElement("canvas");
+          oc.width = ocrW; oc.height = Math.round(ocrW * (img.naturalHeight / img.naturalWidth));
+          const octx = oc.getContext("2d");
+          octx.imageSmoothingQuality = "high";
+          octx.drawImage(img, 0, 0, oc.width, oc.height);
           URL.revokeObjectURL(url);
           let words = [];
           if (window.Tesseract) {
-            redactStatusText.textContent = "이미지 OCR 분석 중...";
-            const ocr = await Tesseract.recognize(c, "kor+eng");
-            fullTextAll = ocr.data.text || "";
-            words = (ocr.data.words || []).map(w => ({ text: w.text, x: w.bbox.x0, y: w.bbox.y0, w: w.bbox.x1 - w.bbox.x0, h: w.bbox.y1 - w.bbox.y0 }));
+            redactStatusText.textContent = "사진 글자 읽는 중...";
+            const ocr = await runOcr(oc, "사진");
+            const k = oc.width / c.width;
+            fullTextAll = ocr.text;
+            words = ocr.words.map(w => ({ text: w.text, x: w.x / k, y: w.y / k, w: w.w / k, h: w.h / k }));
           }
           allPageLines = groupWordsIntoLines(words);
           const autoBoxes = detectSensitiveBoxes(words);
           redactState.pages.push({ canvas: c, autoBoxes, boxes: JSON.parse(JSON.stringify(autoBoxes)) });
         }
 
-        const meta = extractMetadataFromLines(allPageLines, fullTextAll);
+        const meta = extractMetadataFromLines(metaLines || allPageLines, fullTextAll);
+        redactState.dateGuessed = !meta.dateFound;
         const totalBoxes = redactState.pages.reduce((acc, p) => acc + p.autoBoxes.length, 0);
         redactState.method = method;
         recCourseName.value = meta.courseName; recCertNo.value = meta.certNo; recDate.value = meta.date;
         recMethodLabel.textContent = method;
-        redactStatusText.textContent = totalBoxes ? `민감정보 ${totalBoxes}곳 자동 가림` : "자동 감지 0곳";
+        redactStatusText.textContent = totalBoxes
+          ? `민감정보 ${totalBoxes}곳 자동 가림 · 빠진 곳은 끌어서 가려 주세요`
+          : "자동으로 찾은 곳 없음 · 주민번호가 보이면 끌어서 가려 주세요";
         updateDateWarnBox(); updatePageNav(); renderRedactionCanvas(); updateMatchedPreview(); updateRedactionControls();
       } catch (err) {
         redactStatusText.textContent = "문서 읽기 실패";
@@ -2188,6 +2318,7 @@
     }
 
     function runSampleCertificateTest() {
+      if (isLiveServer()) return;
       const c = document.createElement("canvas"); c.width = 900; c.height = 640;
       const ctx = c.getContext("2d");
       ctx.fillStyle = "#F8FAFC"; ctx.fillRect(0, 0, 900, 640);
@@ -2240,13 +2371,17 @@
     }
 
     redactSubmitBtn.addEventListener("click", async () => {
-      const courseName = recCourseName.value.trim(), certNo = recCertNo.value.trim(), date = recDate.value.trim() || formatToday();
+      const courseName = recCourseName.value.trim(), certNo = recCertNo.value.trim();
+      // 날짜는 2026.07.15 형태로 맞춘다 (2026-7-15, 2026년 7월 15일 등도 받기)
+      const dm = recDate.value.trim().match(/^(20\d{2})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})/);
+      if (recDate.value.trim() && !dm) { showToast("이수일을 2026.07.15 처럼 입력해 주세요."); return; }
+      const date = dm ? normalizeDateDigits(dm[1], dm[2], dm[3]) : formatToday();
       if (!courseName) { showToast("과정명을 입력해 주세요."); return; }
       const me = getCurrentStaffRecord();
       if (certNo && Object.values(me.records || {}).some(r => r.certNo && r.certNo === certNo)) { showToast("이미 제출된 이수번호입니다."); return; }
 
       const matchRes = matchCourseToItems(courseName, state.store.courseDict);
-      const finalMatched = matchRes.mode === "자동분류" ? matchRes.matched : (redactState.manualMatched !== null ? redactState.manualMatched : matchRes.matched);
+      const finalMatched = redactState.manualMatched !== null ? redactState.manualMatched : matchRes.matched;
 
       redactSubmitBtn.disabled = true; redactSubmitBtn.textContent = "제출 중...";
       try {
@@ -2262,10 +2397,15 @@
             }
           } catch (ignore) {}
 
-          const submitRes = await apiPost("submitCert", {
+          const submitPayload = {
             courseName, certNo, date, method: redactState.method, redactMode: recRedactModeLabel.textContent,
             matchedItems: finalMatched, uploadedFileId: uploadedFileId || undefined, pdfBase64: uploadedFileId ? undefined : pdf.base64
-          });
+          };
+          let submitRes = await apiPost("submitCert", submitPayload);
+          // 바로 올린 파일을 서버가 확인하지 못하면, 파일 내용을 직접 보내서 한 번 더 시도
+          if (!submitRes?.ok && uploadedFileId && pdf.base64 && /올린 파일/.test(submitRes?.error || "")) {
+            submitRes = await apiPost("submitCert", { ...submitPayload, uploadedFileId: undefined, pdfBase64: pdf.base64 });
+          }
           if (!submitRes?.ok) { showToast(submitRes?.error || "제출 실패"); return; }
           if (submitRes.bootstrap) applyServerBootstrap(submitRes.bootstrap);
           state.lastNotice = submitRes.matchedItems.length ? `${courseName} · ${submitRes.matchedItems.length}개 반영` : `${courseName} · 미분류 등록`;
@@ -2409,8 +2549,8 @@
                   <div class="flex items-center gap-3 min-w-0">
                     <span class="dot ${done ? "dot-filled" : "dot-empty"}"></span>
                     <div class="min-w-0">
-                      <p class="text-[13.5px] font-medium truncate" style="color: var(--ink-900);">${esc(item.full)}</p>
-                      <p class="text-[11.5px] tabular-nums mt-0.5 truncate" style="color: var(--ink-500);">
+                      <p class="text-[13.5px] font-medium wrap-ko" style="color: var(--ink-900);">${esc(item.full)}</p>
+                      <p class="text-[11.5px] tabular-nums mt-0.5 wrap-ko" style="color: var(--ink-500);">
                         ${esc(item.cycle)} · ${esc(item.dept || "")}${done ? ` · ${esc(rec.date || "")} · ${esc(rec.method || "")}` : ` · 기한 ${esc(dl.text)} (${esc(dl.label)})`}
                       </p>
                     </div>
@@ -2432,8 +2572,8 @@
           ${subs.map(s => `
             <div class="glass-panel flex items-center justify-between gap-3">
               <div class="min-w-0">
-                <p class="text-[13px] font-semibold truncate" style="color: var(--ink-900);">${esc(s.courseName)}</p>
-                <p class="text-[11.5px] tabular-nums mt-0.5" style="color: var(--ink-500);">
+                <p class="text-[13px] font-semibold wrap-ko" style="color: var(--ink-900);">${esc(s.courseName)}</p>
+                <p class="text-[11.5px] tabular-nums mt-0.5 wrap-ko" style="color: var(--ink-500);">
                   ${esc(s.date)} · ${esc(s.certNo || "이수번호 없음")} · ${esc(s.status)} (${(s.matchedItems || []).length}개 항목)
                 </p>
               </div>
@@ -2451,19 +2591,15 @@
         btn.addEventListener("click", async () => {
           const wrap = document.getElementById("subPreviewWrap");
           const localUrl = btn.dataset.url;
-          if (localUrl) { wrap.innerHTML = `<iframe src="${localUrl}" class="w-full h-[380px] rounded-2xl border mt-2" style="border-color: var(--border-control);"></iframe>`; return; }
-          if (isLiveServer() && btn.dataset.fid) {
-            wrap.innerHTML = `<p class="text-[12px] py-2" style="color: var(--ink-500);">파일 불러오는 중...</p>`;
-            const res = await apiPost("viewFile", { fileId: btn.dataset.fid });
-            if (res?.ok) wrap.innerHTML = `<iframe src="data:${res.mimeType};base64,${res.base64}" class="w-full h-[380px] rounded-2xl border mt-2" style="border-color: var(--border-control);"></iframe>`;
-            else wrap.innerHTML = `<p class="text-[12px]" style="color: var(--ink-500);">${esc(res?.error || "파일 열람 실패")}</p>`;
-          }
+          if (localUrl) { showFilePreview(wrap, { dataUrl: localUrl }); return; }
+          if (isLiveServer() && btn.dataset.fid) await loadServerFilePreview(wrap, btn.dataset.fid);
         });
       });
 
       box.querySelectorAll(".del-sub-btn").forEach(btn => {
         btn.addEventListener("click", async () => {
           const sid = btn.dataset.sid;
+          if (!confirm("이 제출 기록을 지울까요? 이 이수증으로 반영된 이수도 함께 취소됩니다.")) return;
           if (isLiveServer()) {
             const res = await apiPost("deleteSubmission", { submissionId: sid });
             if (!res?.ok) { showToast(res?.error || "삭제 실패"); return; }
@@ -2477,6 +2613,44 @@
           refreshAllCards(); renderStatusDetail(); showToast("제출 기록이 삭제되었습니다.");
         });
       });
+    }
+
+    // 파일 미리보기: data: 주소 대신 Blob 주소를 써서 큰 PDF도 열리게 하고, 휴대폰용 '새 창으로 열기'를 함께 둔다
+    let lastPreviewUrl = "";
+    function showFilePreview(wrap, { base64, mimeType, dataUrl, name }) {
+      if (!wrap) return;
+      let blob;
+      if (dataUrl) {
+        const [head, b64] = String(dataUrl).split(",");
+        base64 = b64; mimeType = (head.match(/data:([^;]+)/) || [])[1] || "application/pdf";
+      }
+      const bin = atob(base64 || "");
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      blob = new Blob([bytes], { type: mimeType || "application/pdf" });
+      if (lastPreviewUrl) URL.revokeObjectURL(lastPreviewUrl);
+      lastPreviewUrl = URL.createObjectURL(blob);
+      const isImg = /^image\//.test(blob.type);
+      wrap.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mt-2">
+          <span class="text-[11.5px] wrap-ko" style="color: var(--ink-500);">${esc(name || "가린 이수증")}</span>
+          <a href="${lastPreviewUrl}" target="_blank" rel="noopener" class="btn-glass-sm shrink-0">새 창으로 열기</a>
+        </div>
+        ${isImg
+          ? `<img src="${lastPreviewUrl}" alt="이수증" class="w-full rounded-2xl border mt-2" style="border-color: var(--border-control);" />`
+          : `<iframe src="${lastPreviewUrl}" title="이수증 미리보기" class="w-full h-[380px] rounded-2xl border mt-2" style="border-color: var(--border-control);"></iframe>`}
+      `;
+    }
+
+    async function loadServerFilePreview(wrap, fileId) {
+      wrap.innerHTML = `<p class="text-[12px] py-2" style="color: var(--ink-500);">파일 불러오는 중...</p>`;
+      try {
+        const res = await apiPost("viewFile", { fileId });
+        if (res?.ok) showFilePreview(wrap, { base64: res.base64, mimeType: res.mimeType, name: res.name });
+        else wrap.innerHTML = `<p class="text-[12px]" style="color: var(--ink-500);">${esc(res?.error || "파일 열람 실패")}</p>`;
+      } catch (err) {
+        if (err.message !== "SESSION_EXPIRED") wrap.innerHTML = `<p class="text-[12px]" style="color: var(--ink-500);">파일 열람 실패</p>`;
+      }
     }
 
     function renderStatusGuide(box) {
@@ -2508,17 +2682,27 @@
       detailBody.innerHTML = `
         <div class="space-y-4">
           <div class="upload-surface !flex-none py-10" id="modalDropzone">
-            <input type="file" class="hidden" id="modalCertInput" accept=".pdf,.jpg,.jpeg,.png" />
+            <input type="file" class="hidden" id="modalCertInput" accept=".pdf,image/*" />
             <span class="text-[14px] font-semibold" style="color: var(--ink-900);">이수증 올리기 · 끌어놓기 · Ctrl+V</span>
-            <span class="text-[12px]" style="color: var(--ink-500);">PDF · JPG · PNG (로컬 인식 및 민감정보 가림)</span>
+            <span class="text-[12px] wrap-ko" style="color: var(--ink-500);">PDF · 사진 (내 기기에서 읽고 주민번호 가림)</span>
           </div>
-          <div class="flex justify-end"><button type="button" class="btn-glass-sm" id="modalSampleBtn">샘플 테스트</button></div>
+          ${isLiveServer() ? "" : `<div class="flex justify-end"><button type="button" class="btn-glass-sm" id="modalSampleBtn">샘플 테스트</button></div>`}
         </div>
       `;
       const dz = document.getElementById("modalDropzone"), inp = document.getElementById("modalCertInput");
       dz.addEventListener("click", () => inp.click());
+      dz.setAttribute("tabindex", "0"); dz.setAttribute("role", "button");
+      dz.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); inp.click(); } });
+      // 자세히 화면에서도 파일을 끌어다 놓을 수 있게
+      dz.addEventListener("dragover", (e) => { e.preventDefault(); dz.classList.add("is-dragover"); });
+      dz.addEventListener("dragleave", () => dz.classList.remove("is-dragover"));
+      dz.addEventListener("drop", (e) => {
+        e.preventDefault(); dz.classList.remove("is-dragover");
+        const f = e.dataTransfer?.files?.[0];
+        if (f) { closeDetail(); processCertificateFile(f); }
+      });
       inp.addEventListener("change", () => { if (inp.files?.[0]) { closeDetail(); processCertificateFile(inp.files[0]); } });
-      document.getElementById("modalSampleBtn").addEventListener("click", () => { closeDetail(); runSampleCertificateTest(); });
+      document.getElementById("modalSampleBtn")?.addEventListener("click", () => { closeDetail(); runSampleCertificateTest(); });
     }
 
     function renderSignDetail() {
@@ -2529,7 +2713,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <select id="mSignSess" class="glass-select">
               <option value="">일반 이수 확인 서명</option>
-              ${openSess.map(s => `<option value="${esc(s.id)}" ${state.selectedSessionId === s.id ? "selected" : ""}>${esc(s.title)} (${esc(s.code)})</option>`).join("")}
+              ${openSess.map(s => `<option value="${esc(s.id)}" ${state.selectedSessionId === s.id ? "selected" : ""}>${esc(s.title)}${s.code ? ` (${esc(s.code)})` : ""}</option>`).join("")}
             </select>
             <input id="mSignCode" type="text" inputmode="numeric" maxlength="6" class="glass-input tabular-nums" placeholder="교내 연수 6자리 코드" value="${esc(state.qrCodeParam)}" />
           </div>
@@ -2565,7 +2749,8 @@
         { id: "unmapped", label: `미분류 이수증 (${state.store.pendingCourses.length})` },
         { id: "sessions", label: "교내 연수" },
         { id: "settings", label: "명단 · 설정" }
-      ];
+      ].filter(st => st.id !== "settings" || state.user?.role === "admin");
+      if (!subTabs.some(st => st.id === state.adminSubTab)) state.adminSubTab = "matrix";
 
       detailBody.innerHTML = `
         <div class="space-y-4">
@@ -2588,7 +2773,9 @@
 
     /* --- 12-A. 현황표 --- */
     function renderAdminMatrix(container) {
-      const items = getMandatoryItems();
+      // 담당자는 맡은 항목만, 관리자는 전체 항목을 본다
+      const managed = state.user?.role === "manager" ? (state.user.managedItems || []) : ["*"];
+      const items = managed.includes("*") || !managed.length ? getMandatoryItems() : getMandatoryItems().filter(m => managed.includes(m.id));
       const activeStaff = state.store.staff.filter(s => s.status !== "전출");
       const depts = ["전체", ...Array.from(new Set(activeStaff.map(s => s.dept || "기타")))];
       const q = state.adminSearch.trim().toLowerCase();
@@ -2617,14 +2804,34 @@
                 ${filtered.map(s => `
                   <tr>
                     <td class="font-medium" style="color: var(--ink-900);">${esc(s.name)} <span class="text-[10.5px]" style="color: var(--ink-400);">${esc(s.dept || "")}</span></td>
-                    ${items.map(m => `<td><span class="dot dot-sm ${s.records?.[m.id]?.completed ? "dot-filled" : "dot-empty"}"></span></td>`).join("")}
+                    ${items.map(m => {
+                      const rec = s.records?.[m.id];
+                      if (!rec?.completed) return `<td><span class="dot dot-sm dot-empty"></span></td>`;
+                      const tip = `${s.name} · ${m.full} · ${rec.date || ""} ${rec.method || ""}`;
+                      // 제출된 파일이 있으면 눌러서 가린 이수증을 바로 볼 수 있다
+                      return rec.fileId && isLiveServer()
+                        ? `<td><button type="button" class="mx-view-btn" data-fid="${esc(rec.fileId)}" data-tip="${esc(tip)}" title="${esc(tip)}" aria-label="${esc(tip)} 이수증 보기"><span class="dot dot-sm dot-filled"></span></button></td>`
+                        : `<td title="${esc(tip)}"><span class="dot dot-sm dot-filled"></span></td>`;
+                    }).join("")}
                   </tr>
                 `).join("")}
               </tbody>
             </table>
           </div>
+          ${isLiveServer() ? `<p class="text-[11.5px]" style="color: var(--ink-400);">채워진 칸을 누르면 그 교사가 낸 가린 이수증을 볼 수 있습니다.</p>` : ""}
+          <div id="matrixPreview"></div>
         </div>
       `;
+
+      container.querySelectorAll(".mx-view-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const wrap = document.getElementById("matrixPreview");
+          await loadServerFilePreview(wrap, btn.dataset.fid);
+          const label = wrap.querySelector(".wrap-ko");
+          if (label) label.textContent = btn.dataset.tip;
+          wrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+      });
 
       document.getElementById("admDeptSel").addEventListener("change", (e) => { state.adminDeptFilter = e.target.value; renderAdminMatrix(container); });
       document.getElementById("admSearchInp").addEventListener("input", (e) => {
@@ -2675,11 +2882,15 @@
             <div class="glass-panel space-y-3">
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
-                  <p class="text-[13.5px] font-semibold truncate" style="color: var(--ink-900);">${esc(p.courseName)}</p>
+                  <p class="text-[13.5px] font-semibold wrap-ko" style="color: var(--ink-900);">${esc(p.courseName)}</p>
                   <p class="text-[11.5px] mt-0.5" style="color: var(--ink-500);">제출 ${p.submissions.length}명 · ${esc(p.submissions.map(s => s.teacherName).join(", "))}</p>
                 </div>
-                <button type="button" class="btn-ink-sm map-pending-btn shrink-0" data-pid="${esc(p.id)}">연결 반영</button>
+                <div class="flex items-center gap-2 shrink-0">
+                  ${p.sampleFileId && isLiveServer() ? `<button type="button" class="btn-glass-sm pending-view-btn" data-fid="${esc(p.sampleFileId)}">이수증 보기</button>` : ""}
+                  <button type="button" class="btn-ink-sm map-pending-btn" data-pid="${esc(p.id)}">연결 반영</button>
+                </div>
               </div>
+              <div class="pending-preview"></div>
               <div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
                 ${items.map(m => `
                   <label class="inline-flex items-center gap-1.5 text-[11.5px] cursor-pointer" style="color: var(--ink-700);">
@@ -2708,6 +2919,10 @@
           </div>
         </div>
       `;
+
+      container.querySelectorAll(".pending-view-btn").forEach(btn => {
+        btn.addEventListener("click", () => loadServerFilePreview(btn.closest(".glass-panel").querySelector(".pending-preview"), btn.dataset.fid));
+      });
 
       container.querySelectorAll(".map-pending-btn").forEach(btn => {
         btn.addEventListener("click", async () => {
@@ -2780,7 +2995,7 @@
               <input id="batchDateInp" type="text" class="glass-input tabular-nums" value="${formatToday()}" />
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-[140px] overflow-y-auto p-2 rounded-xl border" style="border-color: var(--border-hairline); background: rgba(255,255,255,0.4);">
-              ${activeStaff.map(s => `<label class="inline-flex items-center gap-2 text-[12px] cursor-pointer"><input type="checkbox" class="batch-staff-cb" value="${esc(s.name)}" checked /><span>${esc(s.name)}</span></label>`).join("")}
+              ${activeStaff.map(s => `<label class="inline-flex items-center gap-2 text-[12px] cursor-pointer"><input type="checkbox" class="batch-staff-cb" value="${esc(s.name)}" data-id="${esc(s.id || "")}" checked /><span>${esc(s.name)}</span></label>`).join("")}
             </div>
             <div class="flex items-center justify-between">
               <button type="button" id="batchToggleAllBtn" class="btn-text !p-0">전체 선택/해제</button>
@@ -2883,10 +3098,15 @@
       document.getElementById("batchApplyBtn").addEventListener("click", async () => {
         const itemId = document.getElementById("batchItemSel").value;
         const date = document.getElementById("batchDateInp").value.trim() || formatToday();
-        const staffNames = Array.from(container.querySelectorAll(".batch-staff-cb:checked")).map(c => c.value);
+        const checkedCbs = Array.from(container.querySelectorAll(".batch-staff-cb:checked"));
+        const staffNames = checkedCbs.map(c => c.value);
+        // 모두 ID가 있으면 ID로 보낸다 (동명이인 구분)
+        const staffIds = checkedCbs.every(c => c.dataset.id) ? checkedCbs.map(c => c.dataset.id) : [];
         if (!staffNames.length) { showToast("참석자를 선택해 주세요."); return; }
+        const itemLabel = (getMandatoryItems().find(m => m.id === itemId) || {}).full || itemId;
+        if (!confirm(`${staffNames.length}명을 '${itemLabel}' 이수로 반영할까요?`)) return;
         if (isLiveServer()) {
-          const res = await apiPost("batchInhouse", { itemId, date, staffNames });
+          const res = await apiPost("batchInhouse", { itemId, date, staffNames, staffIds });
           if (!res?.ok) { showToast(res?.error || "반영 실패"); return; }
           if (res.bootstrap) applyServerBootstrap(res.bootstrap);
         } else {
@@ -2940,7 +3160,7 @@
 
           <div class="glass-panel space-y-2.5">
             <div class="flex items-center justify-between">
-              <p class="text-[12.5px] font-semibold" style="color: var(--ink-900);">22개 필수연수 항목 사용 설정</p>
+              <p class="text-[12.5px] font-semibold" style="color: var(--ink-900);">필수연수 항목 사용 설정 (${ALL_STANDARDS.length}개)</p>
               <button type="button" id="saveStdBtn" class="btn-ink-sm">기준 저장</button>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
@@ -2962,17 +3182,31 @@
               </div>
             </div>
             <div id="mgrRowsWrap" class="space-y-2">
-              ${managers.map((m, i) => `
-                <div class="grid grid-cols-12 gap-1.5 items-center mgr-row">
-                  <input type="text" class="glass-input !py-1 !text-[12px] col-span-4 mgr-email" placeholder="이메일" value="${esc(m.email)}" />
-                  <input type="text" class="glass-input !py-1 !text-[12px] col-span-3 mgr-name" placeholder="성명" value="${esc(m.name)}" />
-                  <select class="glass-select !py-1 !text-[12px] col-span-3 mgr-role">
-                    <option value="관리자" ${m.role === "관리자" ? "selected" : ""}>관리자</option>
-                    <option value="담당" ${m.role !== "관리자" ? "selected" : ""}>담당</option>
-                  </select>
-                  <button type="button" class="btn-text col-span-2 del-mgr-btn">삭제</button>
+              <p class="text-[11.5px] wrap-ko" style="color: var(--ink-500);">담당자는 맡은 항목을 체크하면 현황표에서 그 항목만 보고, 교사가 낸 이수증을 열어 볼 수 있습니다. 학교 계정 이메일을 넣으면 동명이인도 구분됩니다.</p>
+              ${managers.map((m, i) => {
+                const mItems = String(m.items || "").split(",").map(x => x.trim()).filter(Boolean);
+                const isAdminRole = m.role === "관리자";
+                return `
+                <div class="mgr-row rounded-xl p-2 space-y-2" style="background: var(--glass-inset); border: 1px solid var(--border-hairline);">
+                  <div class="grid grid-cols-2 sm:grid-cols-12 gap-1.5 items-center">
+                    <input type="email" class="glass-input !py-1 !text-[12px] col-span-2 sm:col-span-5 mgr-email" placeholder="학교 계정 이메일" value="${esc(m.email)}" />
+                    <input type="text" class="glass-input !py-1 !text-[12px] sm:col-span-3 mgr-name" placeholder="성명" value="${esc(m.name)}" />
+                    <select class="glass-select !py-1 !text-[12px] sm:col-span-2 mgr-role">
+                      <option value="관리자" ${isAdminRole ? "selected" : ""}>관리자</option>
+                      <option value="담당" ${!isAdminRole ? "selected" : ""}>담당</option>
+                    </select>
+                    <button type="button" class="btn-text col-span-2 sm:col-span-2 justify-self-end del-mgr-btn" data-idx="${i}">삭제</button>
+                  </div>
+                  <div class="mgr-items flex flex-wrap gap-x-3 gap-y-1 ${isAdminRole ? "hidden" : ""}">
+                    ${getMandatoryItems().map(it => `
+                      <label class="inline-flex items-center gap-1 text-[11.5px] cursor-pointer" style="color: var(--ink-700);">
+                        <input type="checkbox" class="mgr-item-cb" value="${esc(it.id)}" ${mItems.includes(it.id) ? "checked" : ""} />
+                        <span>${esc(it.label)}</span>
+                      </label>
+                    `).join("")}
+                  </div>
                 </div>
-              `).join("")}
+              `; }).join("")}
             </div>
           </div>
         </div>
@@ -3001,6 +3235,7 @@
       container.querySelectorAll(".reset-pin-btn").forEach(btn => {
         btn.addEventListener("click", async () => {
           const id = btn.dataset.id, name = btn.dataset.name;
+          if (!confirm(`${name} 선생님의 PIN을 초기화할까요? 다음 로그인 때 새 PIN을 정하게 됩니다.`)) return;
           if (isLiveServer()) {
             const res = await apiPost("editStaff", { id, name, resetPin: true });
             if (!res?.ok) { showToast(res?.error || "초기화 실패"); return; }
@@ -3027,20 +3262,35 @@
         refreshAllCards(); showToast("이수 기준 저장 완료");
       });
 
+      // 화면에 입력한 값을 읽어 온다 (추가·삭제 때 입력 중인 내용이 사라지지 않게)
+      const readMgrRows = () => Array.from(container.querySelectorAll(".mgr-row")).map(row => {
+        const role = row.querySelector(".mgr-role").value;
+        return {
+          email: row.querySelector(".mgr-email").value.trim(),
+          name: row.querySelector(".mgr-name").value.trim(),
+          role,
+          items: role === "관리자" ? "*" : Array.from(row.querySelectorAll(".mgr-item-cb:checked")).map(c => c.value).join(",")
+        };
+      });
+      container.querySelectorAll(".mgr-role").forEach(sel => {
+        sel.addEventListener("change", () => sel.closest(".mgr-row").querySelector(".mgr-items").classList.toggle("hidden", sel.value === "관리자"));
+      });
       document.getElementById("addMgrBtn").addEventListener("click", () => {
+        state.store.managers = readMgrRows();
         state.store.managers.push({ email: "", name: "", role: "담당", items: "" });
         renderAdminSettings(container);
       });
-      container.querySelectorAll(".del-mgr-btn").forEach((btn, idx) => {
-        btn.addEventListener("click", () => { state.store.managers.splice(idx, 1); renderAdminSettings(container); });
+      container.querySelectorAll(".del-mgr-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const rows = readMgrRows();
+          rows.splice(Number(btn.dataset.idx), 1);
+          state.store.managers = rows;
+          renderAdminSettings(container);
+        });
       });
       document.getElementById("saveMgrBtn").addEventListener("click", async () => {
-        const list = Array.from(container.querySelectorAll(".mgr-row")).map(row => ({
-          email: row.querySelector(".mgr-email").value.trim(),
-          name: row.querySelector(".mgr-name").value.trim(),
-          role: row.querySelector(".mgr-role").value,
-          items: row.querySelector(".mgr-role").value === "관리자" ? "*" : ""
-        })).filter(m => m.email || m.name);
+        const list = readMgrRows().filter(m => m.email || m.name);
+        if (list.some(m => m.role !== "관리자" && !m.items)) { showToast("담당자는 맡은 항목을 1개 이상 체크해 주세요."); return; }
         if (!list.some(m => m.role === "관리자")) { showToast("관리자는 최소 1명 필요합니다."); return; }
         if (isLiveServer()) {
           const res = await apiPost("saveManagers", { managers: list });
