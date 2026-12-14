@@ -1,0 +1,2784 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>숭의여자중학교 · 이수관리</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+  <style>
+    :root {
+      --bg-base: #DDE3EC;
+      --ink-900: #0F172A;
+      --ink-700: #334155;
+      --ink-500: #64748B;
+      --ink-400: #94A3B8;
+
+      --glass-card: rgba(255, 255, 255, 0.72);
+      --glass-pill: rgba(255, 255, 255, 0.62);
+      --glass-pill-hover: rgba(255, 255, 255, 0.80);
+      --glass-sheet: rgba(255, 255, 255, 0.88);
+      --glass-inset: rgba(255, 255, 255, 0.48);
+
+      --border-glass: rgba(255, 255, 255, 0.88);
+      --border-hairline: rgba(15, 23, 42, 0.08);
+      --border-control: rgba(15, 23, 42, 0.12);
+
+      --shadow-card:
+        0 20px 44px -18px rgba(15, 23, 42, 0.14),
+        0 2px 6px rgba(15, 23, 42, 0.04),
+        inset 0 1px 0 rgba(255, 255, 255, 0.96);
+
+      --shadow-pill:
+        0 10px 24px -10px rgba(15, 23, 42, 0.10),
+        0 1px 4px rgba(15, 23, 42, 0.04),
+        inset 0 1px 0 rgba(255, 255, 255, 0.92);
+
+      --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-base);
+      color: var(--ink-900);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    .ambient-bg {
+      position: fixed;
+      inset: -15%;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 22% 24%, rgba(248, 250, 252, 0.92) 0%, transparent 48%),
+        radial-gradient(circle at 78% 28%, rgba(203, 213, 225, 0.72) 0%, transparent 52%),
+        radial-gradient(circle at 52% 82%, rgba(226, 232, 240, 0.85) 0%, transparent 54%),
+        linear-gradient(145deg, #E6ECF4 0%, #D9E0EB 55%, #CFD8E5 100%);
+      animation: ambientDrift 22s ease-in-out infinite alternate;
+    }
+
+    @keyframes ambientDrift {
+      0%   { transform: translate3d(0, 0, 0) scale(1); }
+      50%  { transform: translate3d(-1.5%, 1.2%, 0) scale(1.03); }
+      100% { transform: translate3d(1.5%, -1%, 0) scale(1.01); }
+    }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .hairline { height: 1px; width: 100%; background: var(--border-hairline); flex-shrink: 0; }
+
+    .school-logo {
+      display: block;
+      width: auto;
+      object-fit: contain;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    /* Unified Surface Tokens (Card Interior & Detail Sheet) */
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.52);
+      border: 1px solid var(--border-control);
+      border-radius: 16px;
+      padding: 14px 16px;
+    }
+
+    .glass-notice {
+      background: rgba(255, 255, 255, 0.64);
+      border: 1px solid var(--border-control);
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 12px;
+      color: var(--ink-700);
+    }
+
+    .mono-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 9px;
+      background: rgba(255, 255, 255, 0.58);
+      border: 1px solid var(--border-control);
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-700);
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+    .mono-chip:hover { background: rgba(255, 255, 255, 0.90); color: var(--ink-900); }
+    .mono-chip.is-active { background: var(--ink-900); color: #F8FAFC; border-color: var(--ink-900); }
+
+    /* Boolean Dots */
+    .dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+      transition: transform 240ms var(--ease-out-quint), background-color 200ms ease, border-color 200ms ease;
+    }
+    .dot-filled { background: var(--ink-900); border: 1.5px solid var(--ink-900); }
+    .dot-empty { background: transparent; border: 1.5px solid var(--ink-400); }
+    .dot-sm { width: 6px; height: 6px; }
+
+    /* Login Screen */
+    #loginScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: opacity 420ms var(--ease-out-quint), transform 460ms var(--ease-out-quint), visibility 420ms;
+    }
+    #loginScreen.is-hidden { opacity: 0; transform: scale(0.95); pointer-events: none; visibility: hidden; }
+
+    .login-card {
+      width: min(364px, 100%);
+      background: var(--glass-card);
+      border: 1px solid var(--border-glass);
+      border-radius: 28px;
+      padding: 26px 24px 22px;
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      box-shadow: var(--shadow-card);
+    }
+
+    .glass-input,
+    .glass-select {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.58);
+      border: 1px solid var(--border-control);
+      border-radius: 12px;
+      padding: 8px 11px;
+      font-size: 13px;
+      color: var(--ink-900);
+      outline: none;
+      transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+    }
+    .glass-select {
+      appearance: none;
+      cursor: pointer;
+      padding-right: 28px;
+      background-image: linear-gradient(45deg, transparent 50%, var(--ink-500) 50%),
+                        linear-gradient(135deg, var(--ink-500) 50%, transparent 50%);
+      background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
+      background-size: 5px 5px, 5px 5px;
+      background-repeat: no-repeat;
+    }
+    .glass-input::placeholder { color: var(--ink-400); }
+    .glass-input:focus,
+    .glass-select:focus {
+      background: rgba(255, 255, 255, 0.90);
+      border-color: rgba(15, 23, 42, 0.34);
+      box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.06);
+    }
+
+    .pin-box {
+      width: 100%;
+      height: 44px;
+      text-align: center;
+      font-size: 17px;
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.58);
+      border: 1px solid var(--border-control);
+      border-radius: 12px;
+      color: var(--ink-900);
+      outline: none;
+      transition: background-color 160ms ease, border-color 160ms ease, transform 140ms ease;
+    }
+    .pin-box:focus { background: rgba(255, 255, 255, 0.92); border-color: rgba(15, 23, 42, 0.38); transform: translateY(-1px); }
+
+    /* Monochrome Buttons */
+    .btn-ink {
+      background: var(--ink-900);
+      color: #F8FAFC;
+      border: 1px solid var(--ink-900);
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 160ms ease, transform 120ms ease, opacity 160ms ease;
+    }
+    .btn-ink:hover { background: #1E293B; }
+    .btn-ink:active { transform: scale(0.985); }
+    .btn-ink:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-glass {
+      background: rgba(255, 255, 255, 0.62);
+      color: var(--ink-900);
+      border: 1px solid var(--border-control);
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 160ms ease, border-color 160ms ease, transform 120ms ease;
+    }
+    .btn-glass:hover { background: rgba(255, 255, 255, 0.88); border-color: rgba(15, 23, 42, 0.24); }
+
+    .btn-ink-sm {
+      background: var(--ink-900);
+      color: #F8FAFC;
+      border: 1px solid var(--ink-900);
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 160ms ease, transform 120ms ease, opacity 160ms ease;
+    }
+    .btn-ink-sm:hover { background: #1E293B; }
+    .btn-ink-sm:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-glass-sm {
+      background: rgba(255, 255, 255, 0.56);
+      color: var(--ink-700);
+      border: 1px solid var(--border-control);
+      border-radius: 10px;
+      padding: 5px 11px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+    }
+    .btn-glass-sm:hover { background: rgba(255, 255, 255, 0.88); color: var(--ink-900); border-color: rgba(15, 23, 42, 0.24); }
+
+    .btn-text {
+      background: transparent;
+      border: none;
+      color: var(--ink-500);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 150ms ease;
+    }
+    .btn-text:hover { color: var(--ink-900); }
+
+    /* Workspace */
+    #workspace {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      opacity: 0;
+      transform: scale(0.97);
+      pointer-events: none;
+      transition: opacity 460ms var(--ease-out-quint), transform 520ms var(--ease-out-quint);
+    }
+    #workspace.is-visible { opacity: 1; transform: scale(1); pointer-events: auto; }
+    #workspace.is-receded .stage-container { transform: scale(0.96); opacity: 0.42; pointer-events: none; }
+
+    .floating-pill {
+      position: fixed;
+      top: 18px;
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(22px) saturate(160%);
+      -webkit-backdrop-filter: blur(22px) saturate(160%);
+      box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.08);
+    }
+    .brand-bar { left: 22px; }
+    .top-bar { right: 22px; }
+
+    @media (max-width: 640px) {
+      .brand-bar { left: 12px; padding: 0 11px; gap: 7px; }
+      .top-bar { right: 12px; padding: 0 11px; gap: 7px; }
+      .brand-year { display: none; }
+    }
+
+    .conn-dot { width: 6px; height: 6px; border-radius: 9999px; background: var(--ink-400); display: inline-block; }
+    .conn-dot.is-live { background: var(--ink-900); }
+
+    /* Stack Card */
+    .stage-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 380ms var(--ease-out-quint), opacity 340ms var(--ease-out-quint);
+    }
+
+    .stack-card {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      overflow: hidden;
+      background: var(--glass-card);
+      border: 1px solid var(--border-glass);
+      backdrop-filter: blur(28px) saturate(180%);
+      -webkit-backdrop-filter: blur(28px) saturate(180%);
+      box-shadow: var(--shadow-card);
+      will-change: transform, width, height, border-radius, opacity;
+      display: flex;
+      flex-direction: column;
+    }
+    .stack-card.is-pill { cursor: pointer; background: var(--glass-pill); box-shadow: var(--shadow-pill); }
+    .stack-card.is-pill:hover { background: var(--glass-pill-hover); }
+
+    .card-header {
+      height: 52px;
+      min-height: 52px;
+      padding: 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .card-title { font-size: 15px; font-weight: 600; letter-spacing: -0.02em; color: var(--ink-900); white-space: nowrap; }
+    .card-header-right { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+    .card-summary { font-size: 13px; font-weight: 500; color: var(--ink-500); }
+
+    .detail-trigger {
+      background: rgba(255, 255, 255, 0.58);
+      color: var(--ink-700);
+      border: 1px solid var(--border-control);
+      border-radius: 9px;
+      padding: 3px 9px;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+    }
+    .detail-trigger:hover { background: rgba(255, 255, 255, 0.90); color: var(--ink-900); border-color: rgba(15, 23, 42, 0.24); }
+
+    .card-body {
+      flex: 1;
+      min-height: 0;
+      padding: 6px 22px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      will-change: opacity, transform;
+    }
+
+    .upload-surface {
+      flex: 1;
+      width: 100%;
+      border-radius: 18px;
+      background: var(--glass-inset);
+      border: 1px solid var(--border-control);
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.03), 0 1px 0 rgba(255, 255, 255, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+    }
+    .upload-surface:hover,
+    .upload-surface.is-dragover {
+      background: rgba(255, 255, 255, 0.78);
+      border-color: rgba(15, 23, 42, 0.24);
+      box-shadow: 0 8px 20px -12px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    }
+
+    .sig-inset {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 145px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.56);
+      border: 1px solid var(--border-control);
+      overflow: hidden;
+      touch-action: none;
+    }
+    .sig-baseline {
+      position: absolute;
+      left: 22px;
+      right: 22px;
+      bottom: 26px;
+      height: 1px;
+      background: rgba(15, 23, 42, 0.09);
+      pointer-events: none;
+    }
+    .sig-canvas { position: relative; z-index: 1; width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+    /* Unified Detail & Redaction Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(217, 224, 235, 0.46);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 320ms var(--ease-out-quint), visibility 320ms;
+    }
+    .modal-backdrop.is-open { opacity: 1; visibility: visible; pointer-events: auto; }
+
+    .detail-sheet {
+      width: min(860px, 95vw);
+      max-height: 86vh;
+      background: var(--glass-sheet);
+      border: 1px solid rgba(255, 255, 255, 0.94);
+      border-radius: 28px;
+      backdrop-filter: blur(32px) saturate(180%);
+      -webkit-backdrop-filter: blur(32px) saturate(180%);
+      box-shadow:
+        0 32px 64px -20px rgba(15, 23, 42, 0.18),
+        0 4px 12px rgba(15, 23, 42, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 0.98);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      transform: scale(0.94) translateY(14px);
+      transition: transform 380ms var(--ease-out-quint);
+    }
+    .modal-backdrop.is-open .detail-sheet { transform: scale(1) translateY(0); }
+
+    .detail-header {
+      height: 56px;
+      padding: 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .detail-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 16px 22px 22px;
+      overscroll-behavior: contain;
+      user-select: text;
+    }
+    .detail-body::-webkit-scrollbar { width: 4px; height: 4px; }
+    .detail-body::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.16); border-radius: 9999px; }
+
+    .filter-tab {
+      background: transparent;
+      border: none;
+      padding: 6px 2px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--ink-400);
+      border-bottom: 1.5px solid transparent;
+      cursor: pointer;
+      transition: color 150ms ease, border-color 150ms ease;
+      white-space: nowrap;
+    }
+    .filter-tab:hover { color: var(--ink-700); }
+    .filter-tab.is-active { color: var(--ink-900); font-weight: 600; border-bottom-color: var(--ink-900); }
+
+    .matrix-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .matrix-table th {
+      text-align: center;
+      font-weight: 600;
+      color: var(--ink-500);
+      padding: 7px 6px;
+      border-bottom: 1px solid var(--border-control);
+      white-space: nowrap;
+    }
+    .matrix-table th:first-child,
+    .matrix-table td:first-child {
+      text-align: left;
+      padding-left: 8px;
+      position: sticky;
+      left: 0;
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(8px);
+      z-index: 2;
+    }
+    .matrix-table td { text-align: center; padding: 8px 6px; border-bottom: 1px solid var(--border-hairline); white-space: nowrap; }
+
+    .redact-stage {
+      position: relative;
+      width: 100%;
+      background: rgba(15, 23, 42, 0.04);
+      border: 1px solid var(--border-control);
+      border-radius: 16px;
+      overflow: hidden;
+      touch-action: none;
+    }
+    #redactCanvas { width: 100%; height: auto; display: block; cursor: crosshair; }
+
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      z-index: 70;
+      transform: translate3d(-50%, 16px, 0);
+      opacity: 0;
+      pointer-events: none;
+      padding: 9px 18px;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.90);
+      color: #F8FAFC;
+      font-size: 12.5px;
+      font-weight: 500;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      transition: opacity 240ms var(--ease-out-quint), transform 260ms var(--ease-out-quint);
+    }
+    #toast.is-show { opacity: 1; transform: translate3d(-50%, 0, 0); }
+
+    @media print {
+      body * { visibility: hidden; }
+      #detailSheet, #detailSheet * { visibility: visible; }
+      #detailSheet { position: fixed; inset: 0; max-height: none; width: 100%; box-shadow: none; border: none; background: #fff; }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true"></div>
+
+  <!-- ================= LOGIN SCREEN ================= -->
+  <div id="loginScreen">
+    <div class="login-card">
+      <div class="flex items-center justify-between mb-5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="assets/soongui-logo.png" alt="숭의여자중학교" class="school-logo h-[17px]" />
+          <span class="w-[1px] h-3.5" style="background: var(--border-control);"></span>
+          <span class="text-[13.5px] font-semibold tracking-tight" style="color: var(--ink-700);">이수관리</span>
+        </div>
+        <span class="inline-flex items-center gap-1.5 text-[11px] font-medium shrink-0" style="color: var(--ink-500);">
+          <span class="conn-dot" id="loginConnDot"></span>
+          <span id="loginConnText">로컬 데모</span>
+        </span>
+      </div>
+
+      <div id="googleLoginWrap" class="hidden">
+        <button type="button" id="googleLoginBtn" class="btn-glass w-full mb-4">학교 구글 계정 로그인</button>
+
+        <div class="flex items-center gap-3 mb-4">
+          <div class="hairline flex-1"></div>
+          <span class="text-[11px]" style="color: var(--ink-400);">이름 · PIN</span>
+          <div class="hairline flex-1"></div>
+        </div>
+      </div>
+
+      <form id="loginForm" class="space-y-3" autocomplete="off">
+        <div>
+          <label for="loginName" class="block text-[11.5px] font-medium mb-1" style="color: var(--ink-500);">성명</label>
+          <input id="loginName" type="text" class="glass-input" placeholder="성명 입력" required />
+        </div>
+
+        <div id="loginDeptWrap" class="hidden">
+          <label for="loginDept" class="block text-[11.5px] font-medium mb-1" style="color: var(--ink-500);">부서 (동명이인 구분)</label>
+          <select id="loginDept" class="glass-select"></select>
+        </div>
+
+        <div>
+          <label class="block text-[11.5px] font-medium mb-1" style="color: var(--ink-500);">PIN 4자리 (최초 입장 시 설정)</label>
+          <div class="grid grid-cols-4 gap-2">
+            <input type="password" inputmode="numeric" maxlength="1" class="pin-box" aria-label="PIN 1" />
+            <input type="password" inputmode="numeric" maxlength="1" class="pin-box" aria-label="PIN 2" />
+            <input type="password" inputmode="numeric" maxlength="1" class="pin-box" aria-label="PIN 3" />
+            <input type="password" inputmode="numeric" maxlength="1" class="pin-box" aria-label="PIN 4" />
+          </div>
+        </div>
+
+        <p id="loginError" class="text-[11.5px] font-medium hidden" style="color: var(--ink-700);"></p>
+        <button type="submit" id="loginSubmitBtn" class="btn-ink w-full">입장</button>
+      </form>
+
+      <div id="demoQuickBox" class="mt-4 pt-3.5 border-t space-y-2" style="border-color: var(--border-hairline);">
+        <div class="flex items-center justify-between gap-1.5">
+          <button type="button" class="btn-glass-sm flex-1 demo-quick-btn" data-role="user">교사 체험</button>
+          <button type="button" class="btn-glass-sm flex-1 demo-quick-btn" data-role="admin">관리자 체험</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MAIN WORKSPACE ================= -->
+  <div id="workspace">
+    <div class="floating-pill brand-bar">
+      <img src="assets/soongui-logo.png" alt="숭의여자중학교" class="school-logo h-[13px]" />
+      <span class="brand-year w-[1px] h-3" style="background: var(--border-control);"></span>
+      <span id="academicYearLabel" class="brand-year text-[11.5px] font-medium tabular-nums" style="color: var(--ink-500);">2026학년도</span>
+    </div>
+
+    <header class="floating-pill top-bar">
+      <span class="inline-flex items-center gap-1.5 text-[11.5px] font-medium" style="color: var(--ink-500);">
+        <span class="conn-dot" id="topConnDot"></span>
+        <span id="topConnText">로컬 데모</span>
+      </span>
+      <span class="w-[1px] h-3" style="background: var(--border-control);"></span>
+      <span id="userLabel" class="text-[12.5px] font-medium" style="color: var(--ink-900);"></span>
+      <span class="w-[1px] h-3" style="background: var(--border-control);"></span>
+      <button id="logoutBtn" type="button" class="btn-text !p-0">로그아웃</button>
+    </header>
+
+    <main id="stage" class="stage-container" aria-live="polite"></main>
+  </div>
+
+  <!-- ================= DETAIL MODAL SHEET ('자세히') ================= -->
+  <div id="detailBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="detail-sheet" id="detailSheet">
+      <div class="detail-header no-print">
+        <div class="flex items-baseline gap-3">
+          <h2 id="detailTitle" class="text-[15.5px] font-semibold tracking-tight" style="color: var(--ink-900);"></h2>
+          <span id="detailMeta" class="text-[12.5px] font-medium tabular-nums" style="color: var(--ink-500);"></span>
+        </div>
+        <button id="detailCloseBtn" type="button" class="btn-glass-sm">접기</button>
+      </div>
+      <div class="hairline no-print"></div>
+      <div id="detailBody" class="detail-body"></div>
+    </div>
+  </div>
+
+  <!-- ================= REDACTION MODAL ================= -->
+  <div id="redactBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="detail-sheet" style="width: min(920px, 96vw); max-height: 90vh;">
+      <div class="detail-header">
+        <div class="flex items-baseline gap-3">
+          <h2 class="text-[15.5px] font-semibold tracking-tight" style="color: var(--ink-900);">가림 확인</h2>
+          <span id="redactStatusText" class="text-[12px] font-medium" style="color: var(--ink-500);"></span>
+        </div>
+        <button id="redactCloseBtn" type="button" class="btn-glass-sm">취소</button>
+      </div>
+      <div class="hairline"></div>
+      <div class="detail-body">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 space-y-2.5">
+            <div class="flex items-center justify-between text-[11.5px]" style="color: var(--ink-500);">
+              <span>검은 박스 클릭 시 취소 · 드래그 시 추가 가림</span>
+              <div class="flex items-center gap-2">
+                <span id="redactPageNav" class="hidden inline-flex items-center gap-1.5">
+                  <button type="button" id="redactPrevPage" class="btn-glass-sm !py-0.5 !px-2">이전</button>
+                  <span id="redactPageIndicator" class="tabular-nums text-[11.5px]">1/1</span>
+                  <button type="button" id="redactNextPage" class="btn-glass-sm !py-0.5 !px-2">다음</button>
+                </span>
+                <button type="button" id="redactResetBoxesBtn" class="btn-text !p-0">초기화</button>
+              </div>
+            </div>
+            <div class="redact-stage"><canvas id="redactCanvas"></canvas></div>
+            <div id="redactZeroNotice" class="hidden glass-notice space-y-1.5">
+              <p class="font-medium" style="color: var(--ink-900);">자동 감지된 주민번호·생년월일이 없습니다.</p>
+              <label class="inline-flex items-center gap-2 cursor-pointer" style="color: var(--ink-700);">
+                <input type="checkbox" id="redactNoInfoCheck" />
+                <span>가릴 정보 없음 (또는 위 미리보기에서 직접 드래그)</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 flex flex-col justify-between space-y-4">
+            <div class="space-y-3">
+              <div>
+                <label class="block text-[11.5px] font-medium mb-1" style="color: var(--ink-500);">과정명</label>
+                <input id="recCourseName" type="text" class="glass-input" placeholder="과정명" />
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11.5px] font-medium mb-1" style="color: var(--ink-500);">이수번호</label>
+                  <input id="recCertNo" type="text" class="glass-input tabular-nums" placeholder="SEN-2026-0001" />
+                </div>
+                <div>
+                  <label class="block text-[11.5px] font-medium mb-1" style="color: var(--ink-500);">이수일</label>
+                  <input id="recDate" type="text" class="glass-input tabular-nums" placeholder="2026.12.14" />
+                </div>
+              </div>
+              <div id="recDateWarn" class="hidden glass-notice !py-2 text-[11.5px]"></div>
+              <div class="grid grid-cols-2 gap-2.5 text-[11.5px]" style="color: var(--ink-500);">
+                <div>인식: <strong id="recMethodLabel" style="color: var(--ink-900);">PDF</strong></div>
+                <div>가림: <strong id="recRedactModeLabel" style="color: var(--ink-900);">자동</strong></div>
+              </div>
+
+              <div class="hairline my-2"></div>
+
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-[12px] font-semibold" style="color: var(--ink-900);">반영될 필수연수</span>
+                  <span id="recMatchCount" class="text-[11.5px] tabular-nums" style="color: var(--ink-500);"></span>
+                </div>
+                <div id="recMatchedItems" class="grid grid-cols-2 gap-x-3 gap-y-1.5 max-h-[168px] overflow-y-auto pr-1"></div>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t" style="border-color: var(--border-hairline);">
+              <button type="button" id="redactSubmitBtn" class="btn-ink w-full">가린 PDF 제출</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* =========================================================================
+       0. DEPLOYMENT CONFIGURATION
+       ========================================================================= */
+    let GAS_URL = "https://script.google.com/macros/s/AKfycbzkoClbrRWPq8AHRMXWElU8d1bjs1wtrmw4I_gqzyyKwDRnuqAmoCgjrqMNqNEdXq8-5w/exec";
+    let GOOGLE_CLIENT_ID = "";
+
+    const STORAGE_KEY = "soongui_isu_v4_store";
+    const SESSION_KEY = "soongui_isu_v4_token";
+    const MAX_PDF_BYTES = 9.5 * 1024 * 1024;
+
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc =
+        "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    /* =========================================================================
+       1. 22 LEGAL MANDATORY ITEMS (DEADLINES, DEPTS, RECOMMENDATIONS)
+       ========================================================================= */
+    let ALL_STANDARDS = [
+      { id: "m01", label: "성희롱",     full: "성희롱 예방",             cycle: "매년",     deadline: "08-31", newDeadline: "05-31", target: "전체", dept: "보건실",     recommended: "4대폭력 예방 통합교육 (서울시교육연수원)", keywords: ["성희롱"], enabled: true },
+      { id: "m02", label: "성폭력",     full: "성폭력 예방",             cycle: "매년",     deadline: "08-31", newDeadline: "05-31", target: "전체", dept: "보건실",     recommended: "4대폭력 예방 통합교육 (서울시교육연수원)", keywords: ["성폭력", "성교육"], enabled: true },
+      { id: "m03", label: "성매매",     full: "성매매 예방",             cycle: "매년",     deadline: "08-31", newDeadline: "05-31", target: "전체", dept: "보건실",     recommended: "4대폭력 예방 통합교육 (서울시교육연수원)", keywords: ["성매매"], enabled: true },
+      { id: "m04", label: "가정폭력",   full: "가정폭력 예방",           cycle: "매년",     deadline: "08-31", newDeadline: "05-31", target: "전체", dept: "보건실",     recommended: "4대폭력 예방 통합교육 (서울시교육연수원)", keywords: ["가정폭력"], enabled: true },
+      { id: "m05", label: "아동학대",   full: "아동학대 신고의무자",     cycle: "매년",     deadline: "08-31", newDeadline: "05-31", target: "전체", dept: "생활안전부", recommended: "아동학대 신고의무자 교육 (중앙교육연수원)", keywords: ["아동학대"], enabled: true },
+      { id: "m06", label: "장애인학대", full: "장애인학대 신고의무자",   cycle: "매년",     deadline: "08-31", newDeadline: "",      target: "전체", dept: "상담복지부", recommended: "장애인학대 신고의무자 (서울시교육연수원)", keywords: ["장애인학대"], enabled: true },
+      { id: "m07", label: "장애인식",   full: "장애인식 개선",           cycle: "매년",     deadline: "08-31", newDeadline: "",      target: "전체", dept: "상담복지부", recommended: "직장 내 장애인 인식개선 (장애인고용공단)", keywords: ["장애인식", "장애이해"], enabled: true },
+      { id: "m08", label: "긴급복지",   full: "긴급복지 신고의무자",     cycle: "매년",     deadline: "08-31", newDeadline: "",      target: "전체", dept: "상담복지부", recommended: "긴급복지 신고의무자 (한국보건복지인재원)", keywords: ["긴급복지", "긴급지원"], enabled: true },
+      { id: "m09", label: "생명존중",   full: "생명존중(자살예방)",      cycle: "매년",     deadline: "02-28", newDeadline: "",      target: "교원", dept: "상담복지부", recommended: "생명존중 및 자살예방 (서울시교육연수원)", keywords: ["생명존중", "자살예방", "게이트키퍼"], enabled: true },
+      { id: "m10", label: "인성",       full: "인성교육",                cycle: "매년",     deadline: "02-28", newDeadline: "",      target: "교원", dept: "생활안전부", recommended: "인성교육 직무연수 (서울시교육연수원)", keywords: ["인성교육", "인성"], enabled: true },
+      { id: "m11", label: "학교폭력",   full: "학교폭력 예방",           cycle: "학기별",   deadline: "08-31", newDeadline: "",      target: "전체", dept: "생활안전부", recommended: "학교폭력 예방교육 (서울시교육연수원)", keywords: ["학교폭력", "학폭"], enabled: true },
+      { id: "m12", label: "교권보호",   full: "교육활동 침해 예방",      cycle: "매년",     deadline: "02-28", newDeadline: "",      target: "교원", dept: "교무부",     recommended: "교육활동 보호 연수 (서울시교육연수원)", keywords: ["교권", "교육활동침해"], enabled: true },
+      { id: "m13", label: "부패방지",   full: "부패방지(청렴)",          cycle: "매년",     deadline: "08-18", newDeadline: "08-18", target: "전체", dept: "연구부",     recommended: "청렴·반부패 종합과정 (서울시교육연수원)", keywords: ["부패방지", "청렴", "이해충돌", "갑질"], enabled: true },
+      { id: "m14", label: "부정청탁",   full: "부정청탁 금지",           cycle: "매년",     deadline: "08-18", newDeadline: "08-18", target: "전체", dept: "연구부",     recommended: "청탁금지법 이해 (국민권익위원회)", keywords: ["부정청탁", "청탁금지"], enabled: true },
+      { id: "m15", label: "행동강령",   full: "공무원 행동강령",         cycle: "매년",     deadline: "08-18", newDeadline: "08-18", target: "전체", dept: "연구부",     recommended: "공무원 행동강령 (서울시교육연수원)", keywords: ["행동강령"], enabled: true },
+      { id: "m16", label: "개인정보",   full: "개인정보 보호",           cycle: "매년",     deadline: "12-31", newDeadline: "",      target: "전체", dept: "정보부",     recommended: "개인정보 보호 교육 (개인정보보호 포털)", keywords: ["개인정보"], enabled: true },
+      { id: "m17", label: "보안",       full: "보안교육",                cycle: "반기별",   deadline: "12-31", newDeadline: "",      target: "전체", dept: "정보부",     recommended: "정보보안 인식 제고 (서울시교육연수원)", keywords: ["보안교육", "정보보안"], enabled: true },
+      { id: "m18", label: "응급처치",   full: "심폐소생술·응급처치",     cycle: "매년",     deadline: "02-28", newDeadline: "",      target: "전체", dept: "보건실",     recommended: "심폐소생술·응급처치 (교내 집합 연수)", keywords: ["심폐소생술", "응급처치", "cpr"], enabled: true },
+      { id: "m19", label: "학교안전",   full: "학교안전교육",            cycle: "3년 누적", deadline: "02-28", newDeadline: "",      target: "전체", dept: "생활안전부", recommended: "학교안전교육 7대 영역 (학교안전공제중앙회)", keywords: ["학교안전", "안전교육", "7대영역"], enabled: true },
+      { id: "m20", label: "다문화",     full: "다문화 이해",             cycle: "3년 누적", deadline: "02-28", newDeadline: "",      target: "교원", dept: "상담복지부", recommended: "다문화교육 직무연수 (중앙다문화교육센터)", keywords: ["다문화"], enabled: true },
+      { id: "m21", label: "도박예방",   full: "도박 예방교육",           cycle: "매년",     deadline: "08-31", newDeadline: "05-31", target: "전체", dept: "생활안전부", recommended: "청소년 도박 예방교육 (도박문제예방치유원)", keywords: ["도박"], enabled: true },
+      { id: "m22", label: "마약예방",   full: "마약류 중독·오남용 예방", cycle: "매년",     deadline: "02-28", newDeadline: "",      target: "전체", dept: "보건실",     recommended: "마약류 예방교육 (서울시교육연수원)", keywords: ["마약", "약물"], enabled: true }
+    ];
+
+    const getMandatoryItems = () => ALL_STANDARDS.filter(s => s.enabled !== false);
+
+    const DEFAULT_COURSE_DICT = [
+      { key: "법정의무교육한번에이수하기", title: "법정의무교육 한 번에 이수하기", items: ["m01","m02","m03","m04","m05","m07","m09","m10","m11","m12","m13","m16","m18","m22"] },
+      { key: "필수정책통합과정직무연수", title: "필수정책통합과정직무연수", items: ["m05","m07","m09","m10","m11","m12","m13","m18"] },
+      { key: "4대폭력예방통합교육", title: "4대폭력 예방 통합교육", items: ["m01","m02","m03","m04"] },
+      { key: "청렴및반부패통합과정", title: "청렴 및 반부패 통합과정", items: ["m13","m14","m15"] }
+    ];
+
+    function normalizeCourseKey(str) {
+      return String(str || "").replace(/\([^)]*\)/g, "").replace(/\[[^\]]*\]/g, "").replace(/20\d{2}/g, "").replace(/[^가-힣a-zA-Z0-9]/g, "").toLowerCase();
+    }
+
+    function matchCourseToItems(courseName, dictionary) {
+      const norm = normalizeCourseKey(courseName);
+      if (!norm) return { matched: [], mode: "unmapped" };
+      for (const entry of dictionary) {
+        if (entry.key && (norm.includes(entry.key) || entry.key.includes(norm))) {
+          return { matched: [...entry.items], mode: "자동분류" };
+        }
+      }
+      const found = [];
+      for (const item of getMandatoryItems()) {
+        if ((item.keywords || []).some(kw => norm.includes(kw.toLowerCase()))) found.push(item.id);
+      }
+      if (found.length) return { matched: found, mode: "키워드" };
+      return { matched: [], mode: "unmapped" };
+    }
+
+    /* =========================================================================
+       2. DEADLINE & D-DAY CALCULATION
+       ========================================================================= */
+    function resolveDeadlineInfo(item, staff, ay) {
+      const isNew = staff && staff.hireDate && String(staff.hireDate).startsWith(String(ay));
+      const mmdd = (isNew && item.newDeadline) ? item.newDeadline : (item.deadline || "02-28");
+      const m = mmdd.match(/^(\d{1,2})-(\d{1,2})$/);
+      if (!m) return { text: "", dDay: 999 };
+      const month = Number(m[1]);
+      const day = Number(m[2]);
+      const year = month >= 3 ? ay : ay + 1;
+      const target = new Date(year, month - 1, day);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const diff = Math.round((target.getTime() - today.getTime()) / 86400000);
+      const label = diff === 0 ? "D-Day" : (diff > 0 ? `D-${diff}` : `기한 지남(${Math.abs(diff)}일)`);
+      return { text: `${year}.${String(month).padStart(2, "0")}.${String(day).padStart(2, "0")}`, dDay: diff, label };
+    }
+
+    function checkDateWarning(dateStr) {
+      const m = String(dateStr || "").match(/^(\d{4})[.\-/](\d{1,2})[.\-/](\d{1,2})/);
+      if (!m) return "";
+      const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (d > today) return "이수일이 오늘보다 미래 날짜입니다. 날짜를 확인해 주세요.";
+      const threeYearsAgo = new Date(today.getFullYear() - 3, today.getMonth(), today.getDate());
+      if (d < threeYearsAgo) return "이수일이 3년 이전 날짜입니다. 올해 인정 여부를 확인해 주세요.";
+      return "";
+    }
+
+    /* =========================================================================
+       3. LOCAL DEMO STORE
+       ========================================================================= */
+    function makeRecords(ids, date = "2026.11.18", certNo = "SEN-2026-10294", method = "PDF") {
+      const map = {};
+      ids.forEach(id => { map[id] = { completed: true, date, certNo, method }; });
+      return map;
+    }
+
+    function createDefaultStore() {
+      return {
+        academicYear: 2026,
+        courseDict: JSON.parse(JSON.stringify(DEFAULT_COURSE_DICT)),
+        pendingCourses: [
+          {
+            id: "p1",
+            courseName: "학교지원 법정의무교육 직무연수 1",
+            normKey: normalizeCourseKey("학교지원 법정의무교육 직무연수 1"),
+            submissions: [{ teacherName: "박지훈", date: "2026.12.11", certNo: "SEOUL-26-8812", method: "PDF" }]
+          }
+        ],
+        sessions: [
+          { id: "ses_1", title: "교내 심폐소생술·응급처치 연수", date: "2026.12.14", items: ["m18"], code: "482910", open: true, signed: [{ name: "이서연", dept: "연구부", signedAt: "12.14 10:12" }] },
+          { id: "ses_2", title: "교내 학교폭력 예방 집합연수", date: "2026.12.18", items: ["m11"], code: "739204", open: true, signed: [] }
+        ],
+        managers: [
+          { email: "kim.teacher@sen.go.kr", name: "김성동", role: "관리자", items: "*" },
+          { email: "lee.sy@sen.go.kr", name: "이서연", role: "담당", items: "m13,m14,m15" }
+        ],
+        mySubmissions: [
+          { id: "sub_1", submittedAt: "2026-11-18 09:20", courseName: "법정의무교육 한 번에 이수하기", certNo: "SEN-2026-10294", date: "2026.11.18", method: "PDF", matchedItems: ["m01","m02","m03","m04","m05","m07","m09","m10","m11","m12","m13","m16","m18","m22"], status: "반영완료" }
+        ],
+        staff: [
+          { id: "stf_1", name: "김성동", email: "kim.teacher@sen.go.kr", dept: "교무부", job: "교사", hireDate: "2019.03.01", status: "재직", pin: "1234", signedAt: "12.12 09:20", records: makeRecords(["m01","m02","m03","m04","m05","m07","m09","m10","m11","m12","m13","m16","m18","m22"]) },
+          { id: "stf_2", name: "이서연", email: "lee.sy@sen.go.kr", dept: "연구부", job: "교사", hireDate: "2021.03.01", status: "재직", pin: "1111", signedAt: "12.10 14:15", records: makeRecords(ALL_STANDARDS.map(m => m.id), "2026.12.04", "SEN-2026-20911", "PDF") },
+          { id: "stf_3", name: "박지훈", email: "park.jh@sen.go.kr", dept: "생활안전부", job: "교사", hireDate: "2026.03.01", status: "재직", pin: "2222", signedAt: null, records: makeRecords(["m05","m07","m09","m10","m11","m12","m13","m18"], "2026.11.29", "SEN-2026-30112", "OCR") },
+          { id: "stf_4", name: "최유진", email: "choi.yj@sen.go.kr", dept: "교무부", job: "교사", hireDate: "2018.03.01", status: "재직", pin: "3333", signedAt: "12.09 11:02", records: makeRecords(["m01","m02","m03","m04","m11","m13","m14","m15","m16","m17"], "2026.11.15", "SEN-2026-44102", "PDF") },
+          { id: "stf_5", name: "정민수", email: "jung.ms@sen.go.kr", dept: "행정실", job: "직원", hireDate: "2022.09.01", status: "재직", pin: "4444", signedAt: null, records: makeRecords(["m13","m14","m15","m16","m17"], "2026.10.22", "SEN-2026-51209", "자체") }
+        ]
+      };
+    }
+
+    function loadStore() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.staff)) return parsed;
+        }
+      } catch (e) {}
+      const init = createDefaultStore();
+      saveStore(init);
+      return init;
+    }
+
+    function saveStore(store) {
+      if (isLiveServer()) return;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+    }
+
+    /* =========================================================================
+       4. API LAYER
+       ========================================================================= */
+    const isLiveServer = () => Boolean(GAS_URL && GAS_URL.trim().length > 0);
+    const getToken = () => sessionStorage.getItem(SESSION_KEY) || "";
+    const setToken = (tok) => { tok ? sessionStorage.setItem(SESSION_KEY, tok) : sessionStorage.removeItem(SESSION_KEY); };
+
+    async function apiPost(action, payload = {}) {
+      if (!isLiveServer()) return null;
+      const res = await fetch(GAS_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action, token: getToken(), ...payload })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (data && data.error === "SESSION_EXPIRED") {
+        setToken("");
+        forceLogout("세션이 만료되었습니다. 다시 로그인해 주세요.");
+        throw new Error("SESSION_EXPIRED");
+      }
+      return data;
+    }
+
+    function applyServerBootstrap(payload) {
+      if (!payload) return;
+      if (payload.academicYear) {
+        state.academicYear = payload.academicYear;
+        const ayEl = document.getElementById("academicYearLabel");
+        if (ayEl) ayEl.textContent = `${payload.academicYear}학년도`;
+      }
+      if (Array.isArray(payload.allStandards) && payload.allStandards.length) ALL_STANDARDS = payload.allStandards;
+      else if (Array.isArray(payload.standards) && payload.standards.length) ALL_STANDARDS = payload.standards;
+      if (Array.isArray(payload.courseDict)) state.store.courseDict = payload.courseDict;
+      if (Array.isArray(payload.pendingCourses)) state.store.pendingCourses = payload.pendingCourses;
+      if (Array.isArray(payload.mySubmissions)) state.store.mySubmissions = payload.mySubmissions;
+      if (Array.isArray(payload.sessions)) state.store.sessions = payload.sessions;
+      if (Array.isArray(payload.signedSessionIds)) state.signedSessionIds = payload.signedSessionIds;
+      if (Array.isArray(payload.managers)) state.store.managers = payload.managers;
+
+      if (payload.user) {
+        state.user = payload.user;
+        state.store.staff = (Array.isArray(payload.staff) && payload.staff.length) ? payload.staff : [payload.user];
+      }
+    }
+
+    /* =========================================================================
+       5. STATE & HELPERS
+       ========================================================================= */
+    const state = {
+      user: null,
+      academicYear: 2026,
+      detailTabId: null,
+      statusSubTab: "list",       // list | history | guide
+      statusFilter: "전체",
+      adminSubTab: "matrix",      // matrix | unmapped | sessions | settings
+      adminDeptFilter: "전체",
+      adminSearch: "",
+      selectedSessionId: "",
+      qrCodeParam: new URLSearchParams(location.search).get("code") || "",
+      signedSessionIds: [],
+      excelPreview: null,
+      lastNotice: "",
+      store: loadStore()
+    };
+
+    const mod = (n, m) => ((n % m) + m) % m;
+    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothstep = (t) => t * t * (3 - 2 * t);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+
+    function formatToday() {
+      const d = new Date(), p = n => String(n).padStart(2, "0");
+      return `${d.getFullYear()}.${p(d.getMonth() + 1)}.${p(d.getDate())}`;
+    }
+
+    function formatTimestamp() {
+      const d = new Date(), p = n => String(n).padStart(2, "0");
+      return `${p(d.getMonth() + 1)}.${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("is-show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("is-show"), 2400);
+    }
+
+    function copyTextToClipboard(text) {
+      if (navigator.clipboard?.writeText) { navigator.clipboard.writeText(text).catch(() => {}); return; }
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.left = "-9999px";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function getCurrentStaffRecord() {
+      if (!state.user) return null;
+      let person = state.store.staff.find(s => (state.user.email && s.email === state.user.email) || s.name === state.user.name);
+      if (!person) {
+        person = { id: "stf_" + Date.now(), name: state.user.name, email: state.user.email || "", dept: state.user.dept || "교무부", job: "교사", hireDate: "2026.03.01", status: "재직", pin: state.user.pin || "", signedAt: state.user.signedAt || null, records: state.user.records || {} };
+        state.store.staff.unshift(person);
+        saveStore(state.store);
+      }
+      return person;
+    }
+
+    function getStatusMetrics() {
+      const me = getCurrentStaffRecord();
+      const items = getMandatoryItems();
+      const records = me ? (me.records || {}) : {};
+      const done = items.filter(m => records[m.id]?.completed).length;
+      const upcoming = items
+        .filter(m => !records[m.id]?.completed)
+        .map(m => ({ item: m, dl: resolveDeadlineInfo(m, me, state.academicYear) }))
+        .sort((a, b) => a.dl.dDay - b.dl.dDay);
+      return { items, total: items.length, done, remain: items.length - done, records, nextDue: upcoming[0] || null };
+    }
+
+    function getAdminMetrics() {
+      const items = getMandatoryItems();
+      const activeStaff = state.store.staff.filter(s => s.status !== "전출");
+      const totalCells = activeStaff.length * items.length;
+      let doneCells = 0;
+      activeStaff.forEach(s => { items.forEach(m => { if (s.records?.[m.id]?.completed) doneCells++; }); });
+      return {
+        activeStaff,
+        count: activeStaff.length,
+        avgRate: totalCells ? Math.round((doneCells / totalCells) * 100) : 0,
+        unmappedCount: state.store.pendingCourses.length
+      };
+    }
+
+    function getTabs() {
+      const sm = getStatusMetrics();
+      const me = getCurrentStaffRecord();
+      const openSess = (state.store.sessions || []).filter(s => s.open);
+      const tabs = [
+        { id: "status", title: "이수 현황",   summary: `${sm.done} / ${sm.total}` },
+        { id: "submit", title: "이수증 제출", summary: "자동 인식 · 가림" },
+        { id: "sign",   title: "교내 서명",   summary: openSess.length ? `진행 ${openSess.length}건` : (me?.signedAt ? "서명 완료" : "미완료") }
+      ];
+      if (state.user && (state.user.role === "admin" || state.user.role === "manager")) {
+        const am = getAdminMetrics();
+        tabs.push({ id: "admin", title: "관리", summary: `완료율 ${am.avgRate}%` });
+      }
+      return tabs;
+    }
+
+    /* =========================================================================
+       6. LOGIN & SESSION
+       ========================================================================= */
+    const loginScreen = document.getElementById("loginScreen");
+    const loginForm = document.getElementById("loginForm");
+    const loginNameInput = document.getElementById("loginName");
+    const loginDeptWrap = document.getElementById("loginDeptWrap");
+    const loginDeptSelect = document.getElementById("loginDept");
+    const pinInputs = Array.from(document.querySelectorAll(".pin-box"));
+    const loginError = document.getElementById("loginError");
+    const loginSubmitBtn = document.getElementById("loginSubmitBtn");
+    const googleLoginBtn = document.getElementById("googleLoginBtn");
+    const workspace = document.getElementById("workspace");
+    const userLabel = document.getElementById("userLabel");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const stageEl = document.getElementById("stage");
+
+    function updateConnectionBadges() {
+      const live = isLiveServer();
+      const label = live ? "서버 연동" : "로컬 데모";
+      ["loginConnText", "topConnText"].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = label; });
+      ["loginConnDot", "topConnDot"].forEach(id => { const el = document.getElementById(id); if (el) el.classList.toggle("is-live", live); });
+      const qb = document.getElementById("demoQuickBox");
+      if (qb) qb.classList.toggle("hidden", live);
+      const gw = document.getElementById("googleLoginWrap");
+      if (gw) gw.classList.toggle("hidden", !GOOGLE_CLIENT_ID);
+    }
+
+    function enterWorkspace(userObj) {
+      state.user = userObj;
+      getCurrentStaffRecord();
+      const isMgr = userObj.role === "admin" || userObj.role === "manager";
+      userLabel.textContent = isMgr ? (userObj.name === "관리자" ? "관리자" : `${userObj.name} · 관리자`) : userObj.name;
+
+      // QR 코드로 접속한 경우 교내 서명 카드(index 2)로 바로 이동
+      const openSess = (state.store.sessions || []).filter(s => s.open);
+      if (state.qrCodeParam) {
+        const hit = openSess.find(s => s.code === state.qrCodeParam);
+        if (hit) state.selectedSessionId = hit.id;
+      } else if (!state.selectedSessionId && openSess[0]) {
+        state.selectedSessionId = openSess[0].id;
+      }
+
+      resetEngine(state.qrCodeParam ? 2 : 0);
+      loginScreen.classList.add("is-hidden");
+      requestAnimationFrame(() => workspace.classList.add("is-visible"));
+    }
+
+    function forceLogout(msg) {
+      closeDetail();
+      closeRedactModal();
+      workspace.classList.remove("is-visible");
+      setTimeout(() => {
+        state.user = null;
+        loginNameInput.value = "";
+        loginDeptWrap.classList.add("hidden");
+        pinInputs.forEach(i => { i.value = ""; });
+        loginError.classList.add("hidden");
+        loginScreen.classList.remove("is-hidden");
+        loginNameInput.focus();
+        if (msg) showToast(msg);
+      }, 240);
+    }
+
+    document.querySelectorAll(".demo-quick-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const role = btn.dataset.role;
+        enterWorkspace({ name: "김성동", email: "kim.teacher@sen.go.kr", dept: "교무부", role });
+      });
+    });
+
+    googleLoginBtn.addEventListener("click", () => {
+      if (GOOGLE_CLIENT_ID && window.google?.accounts?.id) {
+        google.accounts.id.initialize({
+          client_id: GOOGLE_CLIENT_ID,
+          callback: async (response) => {
+            try {
+              if (isLiveServer()) {
+                const res = await apiPost("googleLogin", { idToken: response.credential });
+                if (!res?.ok) throw new Error(res?.error || "로그인 실패");
+                setToken(res.token);
+                applyServerBootstrap(res);
+                enterWorkspace(res.user);
+              } else {
+                const payload = JSON.parse(atob(response.credential.split(".")[1]));
+                enterWorkspace({ name: payload.name || "교사", email: payload.email || "", role: "user" });
+              }
+            } catch (err) { showToast(err.message || "구글 로그인 실패"); }
+          }
+        });
+        google.accounts.id.prompt();
+      } else if (isLiveServer()) {
+        showToast("GOOGLE_CLIENT_ID가 설정되지 않았습니다.");
+      } else {
+        enterWorkspace({ name: "김성동", email: "kim.teacher@sen.go.kr", dept: "교무부", role: "user" });
+      }
+    });
+
+    pinInputs.forEach((input, idx) => {
+      input.addEventListener("input", (e) => {
+        e.target.value = e.target.value.replace(/\D/g, "").slice(-1);
+        loginError.classList.add("hidden");
+        if (e.target.value && idx < 3) pinInputs[idx + 1].focus();
+      });
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Backspace" && !e.target.value && idx > 0) pinInputs[idx - 1].focus();
+        if (e.key === "Enter") loginForm.requestSubmit();
+      });
+      input.addEventListener("paste", (e) => {
+        e.preventDefault();
+        const digits = (e.clipboardData || window.clipboardData).getData("text").replace(/\D/g, "").slice(0, 4);
+        digits.split("").forEach((d, i) => { if (pinInputs[i]) pinInputs[i].value = d; });
+        pinInputs[Math.min(digits.length, 3)].focus();
+      });
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = loginNameInput.value.trim();
+      const pin = pinInputs.map(i => i.value).join("");
+      const dept = loginDeptWrap.classList.contains("hidden") ? "" : loginDeptSelect.value;
+
+      if (!name) { loginError.textContent = "성명을 입력해 주세요."; loginError.classList.remove("hidden"); return; }
+      if (pin.length < 4) { loginError.textContent = "PIN 4자리를 입력해 주세요."; loginError.classList.remove("hidden"); return; }
+
+      if (isLiveServer()) {
+        loginSubmitBtn.disabled = true;
+        try {
+          const res = await apiPost("pinLogin", { name, pin, dept });
+          if (!res?.ok) {
+            if (res?.needDept && Array.isArray(res.depts)) {
+              loginDeptSelect.innerHTML = res.depts.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join("");
+              loginDeptWrap.classList.remove("hidden");
+            }
+            loginError.textContent = res?.error || "로그인 실패";
+            loginError.classList.remove("hidden");
+            return;
+          }
+          setToken(res.token);
+          applyServerBootstrap(res);
+          enterWorkspace(res.user);
+          if (res.firstPin) showToast("PIN이 설정되었습니다.");
+        } catch (err) {
+          if (err.message !== "SESSION_EXPIRED") { loginError.textContent = "서버 연결 실패"; loginError.classList.remove("hidden"); }
+        } finally { loginSubmitBtn.disabled = false; }
+        return;
+      }
+
+      const isAdmin = pin === "0000" || name === "관리자";
+      if (!isAdmin) {
+        const existing = state.store.staff.find(s => s.name === name);
+        if (existing && existing.pin && existing.pin !== pin) {
+          loginError.textContent = "PIN이 일치하지 않습니다.";
+          loginError.classList.remove("hidden");
+          return;
+        }
+        if (existing && !existing.pin) { existing.pin = pin; saveStore(state.store); }
+      }
+      enterWorkspace({ name, pin, role: isAdmin ? "admin" : "user" });
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      if (isLiveServer() && getToken()) { try { await apiPost("logout"); } catch (e) {} }
+      setToken("");
+      forceLogout();
+    });
+
+    /* =========================================================================
+       7. VERTICAL INFINITE CARD STACK ENGINE (12PX GAP, 1-CARD LOCK)
+       ========================================================================= */
+    const engine = { visualIndex: 0, anchorIndex: 0, animating: false, animStart: 0, animFrom: 0, animTo: 0, animDuration: 460, pool: new Map() };
+
+    function getMetrics() {
+      const vw = window.innerWidth;
+      const activeW = Math.min(568, vw * 0.92);
+      return { activeW, activeH: 364, pillW: Math.round(activeW * 0.785), pillH: 52, farW: Math.round(activeW * 0.707), farH: 44, gap: 12 };
+    }
+
+    function cardGeometryAt(p, m) {
+      const absP = Math.abs(p);
+      if (absP <= 1) {
+        const t = smoothstep(absP);
+        return { w: lerp(m.activeW, m.pillW, t), h: lerp(m.activeH, m.pillH, t), r: lerp(28, 26, t), opacity: lerp(1, 0.92, t), bodyOpacity: clamp(1 - absP / 0.55, 0, 1), bodyY: lerp(0, 8, clamp(absP / 0.55, 0, 1)), detailOpacity: clamp(1 - absP / 0.25, 0, 1), z: absP < 0.5 ? 10 : 5 };
+      }
+      const t = smoothstep(clamp(absP - 1, 0, 1));
+      return { w: lerp(m.pillW, m.farW, t), h: lerp(m.pillH, m.farH, t), r: lerp(26, 22, t), opacity: lerp(0.92, 0, t), bodyOpacity: 0, bodyY: 8, detailOpacity: 0, z: 1 };
+    }
+
+    function syncPool() {
+      const base = Math.floor(engine.visualIndex);
+      const needed = new Set([base - 2, base - 1, base, base + 1, base + 2, base + 3]);
+      for (const [vIdx, el] of engine.pool.entries()) { if (!needed.has(vIdx)) { el.remove(); engine.pool.delete(vIdx); } }
+      for (const vIdx of needed) { if (!engine.pool.has(vIdx)) { const el = createCardElement(vIdx); stageEl.appendChild(el); engine.pool.set(vIdx, el); } }
+    }
+
+    function layoutFrame() {
+      if (!state.user) return;
+      syncPool();
+      const m = getMetrics(), v = engine.visualIndex, base = Math.floor(v), frac = v - base;
+      const indices = [base - 2, base - 1, base, base + 1, base + 2, base + 3];
+      const geoms = new Map();
+      for (const k of indices) geoms.set(k, cardGeometryAt(k - v, m));
+
+      const yPos = new Map();
+      const centerDist = geoms.get(base).h / 2 + m.gap + geoms.get(base + 1).h / 2;
+      yPos.set(base, -frac * centerDist);
+      yPos.set(base + 1, (1 - frac) * centerDist);
+      for (let k = base - 1; k >= base - 2; k--) yPos.set(k, yPos.get(k + 1) - (geoms.get(k + 1).h / 2 + m.gap + geoms.get(k).h / 2));
+      for (let k = base + 2; k <= base + 3; k++) yPos.set(k, yPos.get(k - 1) + (geoms.get(k - 1).h / 2 + m.gap + geoms.get(k).h / 2));
+
+      for (const k of indices) {
+        const el = engine.pool.get(k);
+        if (!el) continue;
+        const g = geoms.get(k), y = yPos.get(k), absP = Math.abs(k - v);
+        el.style.width = `${g.w}px`;
+        el.style.height = `${g.h}px`;
+        el.style.borderRadius = `${g.r}px`;
+        el.style.opacity = String(g.opacity);
+        el.style.zIndex = String(g.z);
+        el.style.transform = `translate3d(-50%, calc(-50% + ${y}px), 0)`;
+        el.style.pointerEvents = g.opacity > 0.12 ? "auto" : "none";
+        el.classList.toggle("is-pill", absP >= 0.5);
+
+        const bodyEl = el.querySelector(".card-body");
+        if (bodyEl) { bodyEl.style.opacity = String(g.bodyOpacity); bodyEl.style.transform = `translate3d(0, ${g.bodyY}px, 0)`; bodyEl.style.pointerEvents = g.bodyOpacity > 0.5 ? "auto" : "none"; }
+        const detailBtn = el.querySelector(".detail-trigger");
+        if (detailBtn) { detailBtn.style.opacity = String(g.detailOpacity); detailBtn.style.pointerEvents = g.detailOpacity > 0.5 ? "auto" : "none"; }
+      }
+    }
+
+    function resetEngine(startIdx = 0) {
+      for (const el of engine.pool.values()) el.remove();
+      engine.pool.clear();
+      engine.visualIndex = startIdx;
+      engine.anchorIndex = startIdx;
+      engine.animating = false;
+      layoutFrame();
+      initSignatureCanvases();
+    }
+
+    function refreshAllCards() {
+      const tabs = getTabs();
+      for (const [vIdx, el] of engine.pool.entries()) {
+        const tab = tabs[mod(vIdx, tabs.length)];
+        el.dataset.tabId = tab.id;
+        el.querySelector(".card-title").textContent = tab.title;
+        el.querySelector(".card-summary").textContent = tab.summary;
+        el.querySelector(".card-body").innerHTML = renderCardBody(tab.id);
+        bindCardBodyEvents(el, tab.id);
+      }
+      initSignatureCanvases();
+    }
+
+    const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+    function animateTo(targetIndex, duration = 460) {
+      engine.animating = true; engine.animStart = performance.now(); engine.animFrom = engine.visualIndex; engine.animTo = targetIndex; engine.animDuration = duration;
+    }
+
+    function rafLoop(now) {
+      if (state.user && engine.animating) {
+        const t = clamp((now - engine.animStart) / engine.animDuration, 0, 1);
+        engine.visualIndex = lerp(engine.animFrom, engine.animTo, easeOutCubic(t));
+        layoutFrame();
+        if (t >= 1) { engine.visualIndex = engine.animTo; engine.anchorIndex = engine.animTo; engine.animating = false; layoutFrame(); initSignatureCanvases(); }
+      }
+      requestAnimationFrame(rafLoop);
+    }
+    requestAnimationFrame(rafLoop);
+
+    let wheelLocked = false, wheelLockUntil = 0, lastWheelTs = 0, wheelSettleTimer = null;
+    const isModalOpen = () => Boolean(state.detailTabId || redactState.isOpen);
+    function commitStep(dir) { wheelLocked = true; wheelLockUntil = performance.now() + 480; animateTo(engine.anchorIndex + dir, 460); }
+
+    window.addEventListener("wheel", (e) => {
+      if (!state.user || isModalOpen()) return;
+      e.preventDefault();
+      const now = performance.now(), dt = now - lastWheelTs; lastWheelTs = now;
+      if (wheelLocked) {
+        if (now > wheelLockUntil && dt > 110) wheelLocked = false;
+        else { if (now < wheelLockUntil + 420 && dt < 75) return; if (now <= wheelLockUntil) return; wheelLocked = false; }
+      }
+      if (engine.animating) return;
+      engine.visualIndex = clamp(engine.visualIndex + e.deltaY / 310, engine.anchorIndex - 1, engine.anchorIndex + 1);
+      layoutFrame();
+      const offset = engine.visualIndex - engine.anchorIndex;
+      if (Math.abs(offset) >= 0.96) { clearTimeout(wheelSettleTimer); commitStep(offset > 0 ? 1 : -1); return; }
+      clearTimeout(wheelSettleTimer);
+      wheelSettleTimer = setTimeout(() => {
+        if (engine.animating) return;
+        const off = engine.visualIndex - engine.anchorIndex;
+        if (Math.abs(off) >= 0.26) commitStep(off > 0 ? 1 : -1);
+        else if (Math.abs(off) > 0.001) animateTo(engine.anchorIndex, 320);
+      }, 120);
+    }, { passive: false });
+
+    let dragActive = false, dragStartY = 0;
+    const isInteractive = (t) => Boolean(t.closest("button, input, select, canvas, .upload-surface"));
+    function startDrag(y, target) { if (!state.user || isModalOpen() || engine.animating || isInteractive(target)) return; dragActive = true; dragStartY = y; }
+    function moveDrag(y, e) { if (!dragActive) return; const dy = dragStartY - y; if (Math.abs(dy) > 3) { if (e?.cancelable) e.preventDefault(); engine.visualIndex = clamp(engine.anchorIndex + dy / 230, engine.anchorIndex - 1, engine.anchorIndex + 1); layoutFrame(); } }
+    function endDrag() { if (!dragActive) return; dragActive = false; const off = engine.visualIndex - engine.anchorIndex; if (Math.abs(off) >= 0.26) animateTo(engine.anchorIndex + (off > 0 ? 1 : -1), 440); else if (Math.abs(off) > 0.001) animateTo(engine.anchorIndex, 300); }
+
+    window.addEventListener("touchstart", (e) => { if (e.touches.length === 1) startDrag(e.touches[0].clientY, e.target); }, { passive: true });
+    window.addEventListener("touchmove", (e) => { if (e.touches.length === 1) moveDrag(e.touches[0].clientY, e); }, { passive: false });
+    window.addEventListener("touchend", endDrag, { passive: true });
+    window.addEventListener("mousedown", (e) => { if (e.button === 0) startDrag(e.clientY, e.target); });
+    window.addEventListener("mousemove", (e) => { if (dragActive) moveDrag(e.clientY, e); });
+    window.addEventListener("mouseup", endDrag);
+
+    window.addEventListener("keydown", (e) => {
+      if (!state.user) return;
+      if (e.key === "Escape") { if (redactState.isOpen) { closeRedactModal(); return; } if (state.detailTabId) { closeDetail(); return; } }
+      if (isModalOpen() || engine.animating) return;
+      if (document.activeElement && ["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+      if (e.key === "ArrowDown") { e.preventDefault(); animateTo(engine.anchorIndex + 1, 460); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); animateTo(engine.anchorIndex - 1, 460); }
+    });
+    window.addEventListener("resize", () => { if (!state.user) return; layoutFrame(); initSignatureCanvases(); });
+
+    window.addEventListener("paste", (e) => {
+      if (!state.user || isModalOpen()) return;
+      for (const item of (e.clipboardData?.items || [])) {
+        if (item.type.startsWith("image/")) { const f = item.getAsFile(); if (f) { e.preventDefault(); processCertificateFile(f); break; } }
+      }
+    });
+
+    /* =========================================================================
+       8. COMPACT CARD RENDERERS (UNIFIED MONOCHROME LIQUID GLASS)
+       ========================================================================= */
+    function createCardElement(vIdx) {
+      const tabs = getTabs();
+      const tab = tabs[mod(vIdx, tabs.length)];
+      const el = document.createElement("section");
+      el.className = "stack-card";
+      el.dataset.vindex = String(vIdx);
+      el.dataset.tabId = tab.id;
+      el.innerHTML = `
+        <div class="card-header">
+          <span class="card-title">${tab.title}</span>
+          <div class="card-header-right">
+            <span class="card-summary tabular-nums">${tab.summary}</span>
+            <button type="button" class="detail-trigger">자세히</button>
+          </div>
+        </div>
+        <div class="card-body">${renderCardBody(tab.id)}</div>
+      `;
+      el.addEventListener("click", () => { if (!isModalOpen() && !engine.animating) { const diff = vIdx - engine.anchorIndex; if (diff === -1 || diff === 1) animateTo(vIdx, 460); } });
+      el.querySelector(".detail-trigger").addEventListener("click", (e) => { e.stopPropagation(); if (vIdx === engine.anchorIndex) openDetail(el.dataset.tabId); });
+      bindCardBodyEvents(el, tab.id);
+      return el;
+    }
+
+    function renderCardBody(tabId) {
+      if (tabId === "status") return renderStatusBody();
+      if (tabId === "submit") return renderSubmitBody();
+      if (tabId === "sign")   return renderSignBody();
+      if (tabId === "admin")  return renderAdminBody();
+      return "";
+    }
+
+    function renderStatusBody() {
+      const m = getStatusMetrics();
+      const dueLine = m.nextDue
+        ? `다음 기한 · ${esc(m.nextDue.item.label)} (${esc(m.nextDue.dl.label)})`
+        : "모든 필수연수 이수 완료";
+      return `
+        <div class="flex items-baseline justify-between pb-2 border-b" style="border-color: var(--border-hairline);">
+          <div class="flex items-baseline gap-2.5 min-w-0">
+            <span class="tabular-nums text-[20px] font-semibold tracking-tight" style="color: var(--ink-900);">${m.done} / ${m.total}</span>
+            <span class="text-[11.5px] truncate tabular-nums" style="color: var(--ink-500);">${dueLine}</span>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] shrink-0" style="color: var(--ink-500);">
+            <span class="inline-flex items-center gap-1.5"><span class="dot dot-filled dot-sm"></span>완료</span>
+            <span class="inline-flex items-center gap-1.5"><span class="dot dot-empty dot-sm"></span>미이수</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-x-3 gap-y-[7px] pt-2.5">
+          ${m.items.map(item => {
+            const done = Boolean(m.records[item.id]?.completed);
+            return `
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="dot ${done ? "dot-filled" : "dot-empty"}"></span>
+                <span class="text-[12px] truncate ${done ? "font-medium" : ""}" style="color: ${done ? "var(--ink-900)" : "var(--ink-500)"};">${esc(item.label)}</span>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function renderSubmitBody() {
+      return `
+        <div class="upload-surface" tabindex="0">
+          <input type="file" class="hidden cert-file-input" accept=".pdf,.jpg,.jpeg,.png" />
+          <span class="text-[14.5px] font-semibold tracking-tight" style="color: var(--ink-900);">이수증 올리기 · 끌어놓기 · Ctrl+V</span>
+          <span class="text-[11.5px]" style="color: var(--ink-500);">${esc(state.lastNotice || "과정명 자동 인식 · 주민번호 로컬 가림")}</span>
+        </div>
+        <div class="flex items-center justify-between pt-3">
+          <span class="text-[11.5px]" style="color: var(--ink-400);">원본 기기 내 처리</span>
+          <button type="button" class="btn-text sample-cert-btn">샘플 테스트</button>
+        </div>
+      `;
+    }
+
+    function renderSignBody() {
+      const me = getCurrentStaffRecord();
+      const openSess = (state.store.sessions || []).filter(s => s.open);
+      const selected = openSess.find(s => s.id === state.selectedSessionId) || openSess[0] || null;
+      const alreadySigned = selected && state.signedSessionIds.includes(selected.id);
+
+      return `
+        <div class="flex items-center gap-2 mb-2.5">
+          <select class="glass-select !py-1.5 !text-[12px] flex-1 sign-session-sel">
+            <option value="">일반 이수 확인 서명</option>
+            ${openSess.map(s => `<option value="${esc(s.id)}" ${selected && selected.id === s.id ? "selected" : ""}>${esc(s.title)} (${esc(s.code)})</option>`).join("")}
+          </select>
+          <input type="text" inputmode="numeric" maxlength="6" class="glass-input !w-24 !py-1.5 !text-[12px] tabular-nums sign-code-inp" placeholder="6자리 코드" value="${esc(state.qrCodeParam)}" />
+        </div>
+        <div class="sig-inset">
+          <div class="sig-baseline"></div>
+          <canvas class="sig-canvas" data-pad="card"></canvas>
+        </div>
+        <div class="flex items-center justify-between mt-2.5">
+          <span class="inline-flex items-center gap-2 text-[11.5px] tabular-nums truncate" style="color: var(--ink-500);">
+            <span class="dot ${(alreadySigned || (!selected && me?.signedAt)) ? "dot-filled" : "dot-empty"}"></span>
+            ${selected ? (alreadySigned ? "서명 완료" : `${esc(selected.title)} 서명`) : (me?.signedAt ? `완료 · ${esc(me.signedAt)}` : "이수 확인 서명")}
+          </span>
+          <div class="flex items-center gap-2 shrink-0">
+            <button type="button" class="btn-text sig-clear-btn">지우기</button>
+            <button type="button" class="btn-ink-sm sig-save-btn">서명 제출</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAdminBody() {
+      const am = getAdminMetrics();
+      const items = getMandatoryItems();
+      const previewStaff = am.activeStaff.slice(0, 5);
+      return `
+        <div class="grid grid-cols-3 pb-2.5 border-b" style="border-color: var(--border-hairline);">
+          <div>
+            <span class="text-[11px]" style="color: var(--ink-500);">전체 완료율</span>
+            <p class="tabular-nums text-[18px] font-semibold mt-0.5" style="color: var(--ink-900);">${am.avgRate}%</p>
+          </div>
+          <div class="text-center">
+            <span class="text-[11px]" style="color: var(--ink-500);">재직 교직원</span>
+            <p class="tabular-nums text-[18px] font-semibold mt-0.5" style="color: var(--ink-900);">${am.count}명</p>
+          </div>
+          <div class="text-right">
+            <span class="text-[11px]" style="color: var(--ink-500);">미분류 이수증</span>
+            <p class="tabular-nums text-[18px] font-semibold mt-0.5" style="color: var(--ink-900);">${am.unmappedCount}건</p>
+          </div>
+        </div>
+
+        <div class="space-y-2.5 pt-2.5">
+          ${previewStaff.map(person => {
+            const doneCount = items.filter(m => person.records?.[m.id]?.completed).length;
+            return `
+              <div class="flex items-center justify-between gap-3">
+                <span class="text-[12px] font-medium w-12 truncate" style="color: var(--ink-900);">${esc(person.name)}</span>
+                <div class="flex items-center gap-[4px] flex-1 justify-between">
+                  ${items.map(m => `<span class="dot dot-sm ${person.records?.[m.id]?.completed ? "dot-filled" : "dot-empty"}"></span>`).join("")}
+                </div>
+                <span class="tabular-nums text-[11px] w-9 text-right" style="color: var(--ink-500);">${doneCount}/${items.length}</span>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    async function persistSignature(canvas, sessionId, code) {
+      if (!canvas || canvas.dataset.hasStroke !== "true") { showToast("서명을 먼저 입력해 주세요."); return false; }
+      const dataUrl = canvas.toDataURL("image/png");
+      const base64 = dataUrl.split(",")[1];
+      const me = getCurrentStaffRecord();
+
+      const targetSess = (state.store.sessions || []).find(s => (sessionId && s.id === sessionId) || (code && s.code === code));
+
+      if (targetSess) {
+        if (isLiveServer()) {
+          try {
+            const res = await apiPost("signInhouse", { sessionId: targetSess.id, code: targetSess.code, signatureBase64: base64 });
+            if (!res?.ok) throw new Error(res?.error || "서명 실패");
+            if (res.bootstrap) applyServerBootstrap(res.bootstrap);
+          } catch (err) {
+            if (err.message !== "SESSION_EXPIRED") showToast(err.message || "서명 저장 실패");
+            return false;
+          }
+        } else {
+          if (state.signedSessionIds.includes(targetSess.id)) { showToast("이미 서명한 교내 연수입니다."); return false; }
+          state.signedSessionIds.push(targetSess.id);
+          targetSess.signed = targetSess.signed || [];
+          targetSess.signed.push({ name: me.name, dept: me.dept, signedAt: formatTimestamp(), signDataUrl: dataUrl });
+          (targetSess.items || []).forEach(id => {
+            me.records[id] = { completed: true, date: targetSess.date, certNo: `교내서명(${targetSess.code})`, method: "교내서명" };
+          });
+          me.signedAt = formatTimestamp();
+          me.signatureDataUrl = dataUrl;
+          saveStore(state.store);
+        }
+        state.qrCodeParam = "";
+        refreshAllCards();
+        showToast(`${targetSess.title} 서명 및 이수 반영 완료`);
+        return true;
+      }
+
+      // 일반 이수 확인 서명
+      if (isLiveServer()) {
+        try {
+          const res = await apiPost("saveSignature", { signatureBase64: base64 });
+          if (!res?.ok) throw new Error(res?.error || "저장 실패");
+          me.signedAt = res.signedAt;
+        } catch (err) {
+          if (err.message !== "SESSION_EXPIRED") showToast(err.message || "서명 저장 실패");
+          return false;
+        }
+      } else {
+        me.signedAt = formatTimestamp();
+      }
+      me.signatureDataUrl = dataUrl;
+      saveStore(state.store);
+      refreshAllCards();
+      showToast("서명이 저장되었습니다.");
+      return true;
+    }
+
+    function bindCardBodyEvents(cardEl, tabId) {
+      if (tabId === "submit") {
+        const surface = cardEl.querySelector(".upload-surface");
+        const input = cardEl.querySelector(".cert-file-input");
+        const sampleBtn = cardEl.querySelector(".sample-cert-btn");
+        if (surface && input) {
+          surface.addEventListener("click", () => input.click());
+          input.addEventListener("change", () => { if (input.files?.[0]) processCertificateFile(input.files[0]); input.value = ""; });
+          surface.addEventListener("dragover", (e) => { e.preventDefault(); surface.classList.add("is-dragover"); });
+          surface.addEventListener("dragleave", () => surface.classList.remove("is-dragover"));
+          surface.addEventListener("drop", (e) => { e.preventDefault(); surface.classList.remove("is-dragover"); if (e.dataTransfer.files?.[0]) processCertificateFile(e.dataTransfer.files[0]); });
+        }
+        if (sampleBtn) sampleBtn.addEventListener("click", (e) => { e.stopPropagation(); runSampleCertificateTest(); });
+      }
+
+      if (tabId === "sign") {
+        const sel = cardEl.querySelector(".sign-session-sel");
+        const codeInp = cardEl.querySelector(".sign-code-inp");
+        const clearBtn = cardEl.querySelector(".sig-clear-btn");
+        const saveBtn = cardEl.querySelector(".sig-save-btn");
+        if (sel) sel.addEventListener("change", (e) => { state.selectedSessionId = e.target.value; refreshAllCards(); });
+        if (codeInp) codeInp.addEventListener("input", (e) => {
+          state.qrCodeParam = e.target.value.replace(/\D/g, "").slice(0, 6);
+          const hit = (state.store.sessions || []).find(s => s.open && s.code === state.qrCodeParam);
+          if (hit) { state.selectedSessionId = hit.id; refreshAllCards(); }
+        });
+        if (clearBtn) clearBtn.addEventListener("click", () => {
+          const c = cardEl.querySelector(".sig-canvas");
+          if (c) { c.getContext("2d").clearRect(0, 0, c.width, c.height); c.dataset.hasStroke = "false"; }
+        });
+        if (saveBtn) saveBtn.addEventListener("click", () => {
+          persistSignature(cardEl.querySelector(".sig-canvas"), sel ? sel.value : "", codeInp ? codeInp.value.trim() : "");
+        });
+      }
+    }
+
+    /* =========================================================================
+       9. MULTI-PAGE OCR, REDACTION & IMAGE-ONLY PDF PIPELINE
+       ========================================================================= */
+    const redactBackdrop = document.getElementById("redactBackdrop");
+    const redactCanvas = document.getElementById("redactCanvas");
+    const redactStatusText = document.getElementById("redactStatusText");
+    const redactZeroNotice = document.getElementById("redactZeroNotice");
+    const redactNoInfoCheck = document.getElementById("redactNoInfoCheck");
+    const redactPageNav = document.getElementById("redactPageNav");
+    const redactPageIndicator = document.getElementById("redactPageIndicator");
+    const recCourseName = document.getElementById("recCourseName");
+    const recCertNo = document.getElementById("recCertNo");
+    const recDate = document.getElementById("recDate");
+    const recDateWarn = document.getElementById("recDateWarn");
+    const recMethodLabel = document.getElementById("recMethodLabel");
+    const recRedactModeLabel = document.getElementById("recRedactModeLabel");
+    const recMatchedItems = document.getElementById("recMatchedItems");
+    const recMatchCount = document.getElementById("recMatchCount");
+    const redactSubmitBtn = document.getElementById("redactSubmitBtn");
+
+    const redactState = { isOpen: false, pages: [], pageIdx: 0, method: "PDF", manualMatched: null, drawing: false, dragStart: null, dragCurr: null };
+    const currPage = () => redactState.pages[redactState.pageIdx] || null;
+
+    function openRedactModal() {
+      redactState.isOpen = true;
+      workspace.classList.add("is-receded");
+      redactBackdrop.classList.add("is-open");
+      redactBackdrop.setAttribute("aria-hidden", "false");
+    }
+    function closeRedactModal() {
+      redactState.isOpen = false;
+      redactState.pages.forEach(p => { if (p.canvas) { p.canvas.width = 0; p.canvas.height = 0; } });
+      redactState.pages = []; redactState.pageIdx = 0; redactState.manualMatched = null;
+      workspace.classList.remove("is-receded");
+      redactBackdrop.classList.remove("is-open");
+      redactBackdrop.setAttribute("aria-hidden", "true");
+    }
+
+    document.getElementById("redactCloseBtn").addEventListener("click", closeRedactModal);
+    document.getElementById("redactResetBoxesBtn").addEventListener("click", () => {
+      const p = currPage(); if (!p) return;
+      p.boxes = JSON.parse(JSON.stringify(p.autoBoxes));
+      renderRedactionCanvas(); updateRedactionControls();
+    });
+    document.getElementById("redactPrevPage").addEventListener("click", () => { if (redactState.pageIdx > 0) { redactState.pageIdx--; updatePageNav(); renderRedactionCanvas(); } });
+    document.getElementById("redactNextPage").addEventListener("click", () => { if (redactState.pageIdx < redactState.pages.length - 1) { redactState.pageIdx++; updatePageNav(); renderRedactionCanvas(); } });
+    recCourseName.addEventListener("input", () => { redactState.manualMatched = null; updateMatchedPreview(); });
+    recDate.addEventListener("input", updateDateWarnBox);
+    redactNoInfoCheck.addEventListener("change", updateRedactionControls);
+
+    function updateDateWarnBox() {
+      const w = checkDateWarning(recDate.value);
+      recDateWarn.textContent = w;
+      recDateWarn.classList.toggle("hidden", !w);
+    }
+
+    function updatePageNav() {
+      redactPageNav.classList.toggle("hidden", redactState.pages.length <= 1);
+      redactPageIndicator.textContent = `${redactState.pageIdx + 1}/${redactState.pages.length}`;
+    }
+
+    function updateMatchedPreview() {
+      const items = getMandatoryItems();
+      const res = matchCourseToItems(recCourseName.value, state.store.courseDict);
+      const selectedIds = redactState.manualMatched !== null ? redactState.manualMatched : res.matched;
+
+      if (res.mode === "자동분류") {
+        recMatchCount.textContent = `${res.matched.length}개 항목 (자동 분류)`;
+        recMatchedItems.innerHTML = res.matched.map(id => {
+          const item = items.find(m => m.id === id);
+          return `<div class="flex items-center gap-2 text-[12px]" style="color: var(--ink-900);"><span class="dot dot-filled dot-sm"></span><span class="truncate">${esc(item ? item.full : id)}</span></div>`;
+        }).join("");
+      } else {
+        recMatchCount.textContent = selectedIds.length ? `${selectedIds.length}개 선택` : "미분류 (담당자 연결)";
+        recMatchedItems.innerHTML = items.map(item => {
+          const checked = selectedIds.includes(item.id);
+          return `
+            <label class="flex items-center gap-1.5 text-[11.5px] cursor-pointer" style="color: ${checked ? "var(--ink-900)" : "var(--ink-500)"};">
+              <input type="checkbox" class="rec-item-cb" value="${esc(item.id)}" ${checked ? "checked" : ""} />
+              <span class="truncate">${esc(item.label)}</span>
+            </label>
+          `;
+        }).join("");
+        recMatchedItems.querySelectorAll(".rec-item-cb").forEach(cb => {
+          cb.addEventListener("change", () => {
+            redactState.manualMatched = Array.from(recMatchedItems.querySelectorAll(".rec-item-cb:checked")).map(x => x.value);
+            updateMatchedPreview();
+          });
+        });
+      }
+    }
+
+    function updateRedactionControls() {
+      const allBoxes = redactState.pages.flatMap(p => p.boxes);
+      const hasAuto = allBoxes.some(b => b.source === "auto");
+      const hasManual = allBoxes.some(b => b.source === "manual");
+      if (allBoxes.length === 0) {
+        redactZeroNotice.classList.remove("hidden");
+        recRedactModeLabel.textContent = redactNoInfoCheck.checked ? "없음 체크" : "미지정";
+        redactSubmitBtn.disabled = !redactNoInfoCheck.checked;
+      } else {
+        redactZeroNotice.classList.add("hidden");
+        recRedactModeLabel.textContent = hasManual ? (hasAuto ? "자동+수동" : "수동") : "자동";
+        redactSubmitBtn.disabled = false;
+      }
+    }
+
+    function renderRedactionCanvas() {
+      const p = currPage(); if (!p?.canvas) return;
+      redactCanvas.width = p.canvas.width; redactCanvas.height = p.canvas.height;
+      const ctx = redactCanvas.getContext("2d");
+      ctx.drawImage(p.canvas, 0, 0);
+      ctx.fillStyle = "#000000";
+      p.boxes.forEach(b => ctx.fillRect(b.x, b.y, b.w, b.h));
+      if (redactState.drawing && redactState.dragStart && redactState.dragCurr) {
+        const x = Math.min(redactState.dragStart.x, redactState.dragCurr.x), y = Math.min(redactState.dragStart.y, redactState.dragCurr.y);
+        ctx.fillStyle = "rgba(0,0,0,0.72)";
+        ctx.fillRect(x, y, Math.abs(redactState.dragCurr.x - redactState.dragStart.x), Math.abs(redactState.dragCurr.y - redactState.dragStart.y));
+      }
+    }
+
+    function getCanvasCoords(e) {
+      const r = redactCanvas.getBoundingClientRect(), pt = e.touches ? e.touches[0] : e;
+      return { x: (pt.clientX - r.left) * (redactCanvas.width / r.width), y: (pt.clientY - r.top) * (redactCanvas.height / r.height) };
+    }
+    function onRedactDown(e) { if (!currPage()) return; e.preventDefault(); redactState.drawing = true; redactState.dragStart = getCanvasCoords(e); redactState.dragCurr = redactState.dragStart; }
+    function onRedactMove(e) { if (!redactState.drawing) return; e.preventDefault(); redactState.dragCurr = getCanvasCoords(e); renderRedactionCanvas(); }
+    function onRedactUp() {
+      const p = currPage(); if (!redactState.drawing || !p) return;
+      redactState.drawing = false;
+      const s = redactState.dragStart, c = redactState.dragCurr, w = Math.abs(c.x - s.x), h = Math.abs(c.y - s.y);
+      if (w < 8 && h < 8) {
+        const idx = p.boxes.findIndex(b => s.x >= b.x && s.x <= b.x + b.w && s.y >= b.y && s.y <= b.y + b.h);
+        if (idx !== -1) p.boxes.splice(idx, 1);
+      } else {
+        p.boxes.push({ x: Math.min(s.x, c.x), y: Math.min(s.y, c.y), w, h, source: "manual" });
+      }
+      renderRedactionCanvas(); updateRedactionControls();
+    }
+    redactCanvas.addEventListener("mousedown", onRedactDown); redactCanvas.addEventListener("mousemove", onRedactMove); window.addEventListener("mouseup", onRedactUp);
+    redactCanvas.addEventListener("touchstart", onRedactDown, { passive: false }); redactCanvas.addEventListener("touchmove", onRedactMove, { passive: false }); window.addEventListener("touchend", onRedactUp);
+
+    function detectSensitiveBoxes(words) {
+      const boxes = [];
+      const rrnRe = /\d{6}\s*[-~]\s*[\d*●○xX]{1,7}/;
+      const dateRe = /(19|20)?\d{2}[.\-/년]\s*\d{1,2}[.\-/월]\s*\d{1,2}/;
+      const phoneRe = /01[016789][-.\s]?\d{3,4}[-.\s]?\d{4}/;
+      const labelRe = /(생년월일|주민등록번호|주민번호)/;
+      words.forEach((w, idx) => {
+        const txt = String(w.text || "").trim(); if (!txt) return;
+        if (rrnRe.test(txt) || phoneRe.test(txt)) boxes.push({ x: w.x - 4, y: w.y - 3, w: w.w + 8, h: w.h + 6, source: "auto" });
+        if (labelRe.test(txt)) {
+          const next = words[idx + 1];
+          if (next && (dateRe.test(next.text) || /\d{6}/.test(next.text))) boxes.push({ x: next.x - 4, y: next.y - 3, w: next.w + 8, h: next.h + 6, source: "auto" });
+        }
+        if (/\(\d{2,4}[.\-/]\d{1,2}[.\-/]\d{1,2}\)/.test(txt)) boxes.push({ x: w.x - 4, y: w.y - 3, w: w.w + 8, h: w.h + 6, source: "auto" });
+      });
+      return boxes;
+    }
+
+    function extractMetadataFromText(fullText) {
+      const text = String(fullText || "");
+      const certMatch = text.match(/(?:이수번호|증서번호|수료번호)\s*[:：]?\s*([A-Za-z0-9가-힣\-_]{4,})/) || text.match(/(제\s*[A-Za-z0-9\-]+\s*호)/);
+      const dateMatch = text.match(/(?:이수일|수료일|발급일)\s*[:：]?\s*(20\d{2}[.\-/년]\s*\d{1,2}[.\-/월]\s*\d{1,2})/) || text.match(/(20\d{2}[.\-/]\d{1,2}[.\-/]\d{1,2})/);
+      const courseMatch = text.match(/(?:과정명|연수명|교육과정)\s*[:：]?\s*([^\n\r]{2,60})/);
+      let courseName = courseMatch ? courseMatch[1].trim() : "";
+      if (!courseName) {
+        for (const d of state.store.courseDict) { if (d.key && normalizeCourseKey(text).includes(d.key)) { courseName = d.title; break; } }
+      }
+      return {
+        courseName,
+        certNo: certMatch ? certMatch[1].trim() : "",
+        date: dateMatch ? dateMatch[1].replace(/[년월]/g, ".").replace(/일/g, "").replace(/[-/]/g, ".").replace(/\s/g, "") : formatToday()
+      };
+    }
+
+    async function processCertificateFile(file) {
+      if (file.size > 15 * 1024 * 1024) { showToast("15MB 이하 파일만 올릴 수 있습니다."); return; }
+      openRedactModal();
+      redactStatusText.textContent = "문서 분석 중...";
+      redactSubmitBtn.disabled = true; redactNoInfoCheck.checked = false;
+      redactState.manualMatched = null; redactState.pages = []; redactState.pageIdx = 0;
+
+      try {
+        let fullTextAll = "", method = "PDF";
+        if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) {
+          const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+          const numPages = Math.min(pdf.numPages, 10);
+          for (let i = 1; i <= numPages; i++) {
+            redactStatusText.textContent = `PDF ${i}/${numPages}쪽 분석 중...`;
+            const page = await pdf.getPage(i);
+            const vp = page.getViewport({ scale: 1.8 });
+            const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+            await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+            const tc = await page.getTextContent();
+            let words = tc.items.map(it => { const tx = pdfjsLib.Util.transform(vp.transform, it.transform); const h = Math.hypot(tx[2], tx[3]) || 14; return { text: it.str, x: tx[4], y: tx[5] - h, w: it.width * vp.scale, h }; });
+            let pageText = tc.items.map(it => it.str).join(" ");
+            if (pageText.trim().length < 10 && window.Tesseract) {
+              redactStatusText.textContent = `${i}/${numPages}쪽 OCR 분석 중...`;
+              method = "OCR";
+              const ocr = await Tesseract.recognize(c, "kor+eng");
+              pageText = ocr.data.text || "";
+              words = (ocr.data.words || []).map(w => ({ text: w.text, x: w.bbox.x0, y: w.bbox.y0, w: w.bbox.x1 - w.bbox.x0, h: w.bbox.y1 - w.bbox.y0 }));
+            }
+            fullTextAll += "\n" + pageText;
+            const autoBoxes = detectSensitiveBoxes(words);
+            redactState.pages.push({ canvas: c, autoBoxes, boxes: JSON.parse(JSON.stringify(autoBoxes)) });
+          }
+        } else {
+          method = "OCR";
+          const url = URL.createObjectURL(file);
+          const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+          const c = document.createElement("canvas");
+          c.width = Math.min(1400, img.naturalWidth); c.height = Math.round(c.width * (img.naturalHeight / img.naturalWidth));
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(url);
+          let words = [];
+          if (window.Tesseract) {
+            redactStatusText.textContent = "이미지 OCR 분석 중...";
+            const ocr = await Tesseract.recognize(c, "kor+eng");
+            fullTextAll = ocr.data.text || "";
+            words = (ocr.data.words || []).map(w => ({ text: w.text, x: w.bbox.x0, y: w.bbox.y0, w: w.bbox.x1 - w.bbox.x0, h: w.bbox.y1 - w.bbox.y0 }));
+          }
+          const autoBoxes = detectSensitiveBoxes(words);
+          redactState.pages.push({ canvas: c, autoBoxes, boxes: JSON.parse(JSON.stringify(autoBoxes)) });
+        }
+
+        const meta = extractMetadataFromText(fullTextAll);
+        const totalBoxes = redactState.pages.reduce((acc, p) => acc + p.autoBoxes.length, 0);
+        redactState.method = method;
+        recCourseName.value = meta.courseName; recCertNo.value = meta.certNo; recDate.value = meta.date;
+        recMethodLabel.textContent = method;
+        redactStatusText.textContent = totalBoxes ? `민감정보 ${totalBoxes}곳 자동 가림` : "자동 감지 0곳";
+        updateDateWarnBox(); updatePageNav(); renderRedactionCanvas(); updateMatchedPreview(); updateRedactionControls();
+      } catch (err) {
+        redactStatusText.textContent = "문서 읽기 실패";
+        showToast("파일을 읽는 중 오류가 발생했습니다.");
+      }
+    }
+
+    function runSampleCertificateTest() {
+      const c = document.createElement("canvas"); c.width = 900; c.height = 640;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#F8FAFC"; ctx.fillRect(0, 0, 900, 640);
+      ctx.strokeStyle = "#CBD5E1"; ctx.lineWidth = 4; ctx.strokeRect(28, 28, 844, 584);
+      ctx.fillStyle = "#0F172A"; ctx.font = "600 32px Pretendard, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("교 육 연 수 이 수 증", 450, 110);
+      ctx.textAlign = "left"; ctx.font = "500 20px Pretendard, sans-serif";
+      [["이수번호 :", "SEN-2026-048219", 180], ["성    명 :", state.user ? state.user.name : "김성동", 235], ["주민번호 :", "910514-" + "1234567", 290], ["생년월일 :", "1991.05.14", 345], ["과 정 명 :", "법정의무교육 한 번에 이수하기", 400], ["이 수 일 :", formatToday(), 455]].forEach(([k, v, y]) => {
+        ctx.fillStyle = "#64748B"; ctx.fillText(k, 110, y); ctx.fillStyle = "#0F172A"; ctx.fillText(v, 230, y);
+      });
+      ctx.textAlign = "center"; ctx.font = "600 22px Pretendard, sans-serif"; ctx.fillStyle = "#334155";
+      ctx.fillText("서울특별시교육청교육연수원장", 450, 550);
+
+      const autoBoxes = [{ x: 224, y: 266, w: 190, h: 32, source: "auto" }, { x: 224, y: 321, w: 140, h: 32, source: "auto" }];
+      redactState.pages = [{ canvas: c, autoBoxes, boxes: JSON.parse(JSON.stringify(autoBoxes)) }];
+      redactState.pageIdx = 0; redactState.method = "PDF"; redactState.manualMatched = null;
+      openRedactModal();
+      recCourseName.value = "법정의무교육 한 번에 이수하기";
+      recCertNo.value = `SEN-2026-${Math.floor(100000 + Math.random() * 899999)}`;
+      recDate.value = formatToday();
+      recMethodLabel.textContent = "PDF";
+      redactStatusText.textContent = "민감정보 2곳 자동 가림";
+      redactNoInfoCheck.checked = false;
+      updateDateWarnBox(); updatePageNav(); renderRedactionCanvas(); updateMatchedPreview(); updateRedactionControls();
+    }
+
+    function buildFlattenedPdf() {
+      const scales = [1.0, 0.78, 0.6, 0.45], qualities = [0.82, 0.72, 0.6, 0.5];
+      for (let attempt = 0; attempt < scales.length; attempt++) {
+        const sc = scales[attempt], q = qualities[attempt];
+        let doc = null;
+        redactState.pages.forEach(p => {
+          const out = document.createElement("canvas");
+          out.width = Math.max(1, Math.round(p.canvas.width * sc)); out.height = Math.max(1, Math.round(p.canvas.height * sc));
+          const ctx = out.getContext("2d");
+          ctx.drawImage(p.canvas, 0, 0, out.width, out.height);
+          ctx.fillStyle = "#000000";
+          p.boxes.forEach(b => ctx.fillRect(b.x * sc, b.y * sc, b.w * sc, b.h * sc));
+          const orient = out.width > out.height ? "l" : "p";
+          if (!doc) doc = new window.jspdf.jsPDF({ orientation: orient, unit: "px", format: [out.width, out.height] });
+          else doc.addPage([out.width, out.height], orient);
+          doc.addImage(out.toDataURL("image/jpeg", q), "JPEG", 0, 0, out.width, out.height);
+          out.width = 0; out.height = 0;
+        });
+        const base64 = doc.output("datauristring").split(",")[1] || "";
+        const byteSize = Math.floor((base64.length * 3) / 4);
+        if (byteSize <= MAX_PDF_BYTES || attempt === scales.length - 1) return { base64, blob: doc.output("blob"), byteSize };
+      }
+      return { base64: "", blob: null, byteSize: 0 };
+    }
+
+    redactSubmitBtn.addEventListener("click", async () => {
+      const courseName = recCourseName.value.trim(), certNo = recCertNo.value.trim(), date = recDate.value.trim() || formatToday();
+      if (!courseName) { showToast("과정명을 입력해 주세요."); return; }
+      const me = getCurrentStaffRecord();
+      if (certNo && Object.values(me.records || {}).some(r => r.certNo && r.certNo === certNo)) { showToast("이미 제출된 이수번호입니다."); return; }
+
+      const matchRes = matchCourseToItems(courseName, state.store.courseDict);
+      const finalMatched = matchRes.mode === "자동분류" ? matchRes.matched : (redactState.manualMatched !== null ? redactState.manualMatched : matchRes.matched);
+
+      redactSubmitBtn.disabled = true; redactSubmitBtn.textContent = "제출 중...";
+      try {
+        const pdf = window.jspdf?.jsPDF && redactState.pages.length ? buildFlattenedPdf() : { base64: "", blob: null, byteSize: 0 };
+
+        if (isLiveServer()) {
+          let uploadedFileId = "";
+          try {
+            const initRes = await apiPost("initUpload", { courseName, date, matchedItems: finalMatched, fileSize: pdf.byteSize });
+            if (initRes?.ok && !initRes.fallback && initRes.uploadUrl && pdf.blob) {
+              const putRes = await fetch(initRes.uploadUrl, { method: "PUT", headers: { "Content-Type": "application/pdf" }, body: pdf.blob });
+              if (putRes.ok) uploadedFileId = (await putRes.json()).id || "";
+            }
+          } catch (ignore) {}
+
+          const submitRes = await apiPost("submitCert", {
+            courseName, certNo, date, method: redactState.method, redactMode: recRedactModeLabel.textContent,
+            matchedItems: finalMatched, uploadedFileId: uploadedFileId || undefined, pdfBase64: uploadedFileId ? undefined : pdf.base64
+          });
+          if (!submitRes?.ok) { showToast(submitRes?.error || "제출 실패"); return; }
+          if (submitRes.bootstrap) applyServerBootstrap(submitRes.bootstrap);
+          state.lastNotice = submitRes.matchedItems.length ? `${courseName} · ${submitRes.matchedItems.length}개 반영` : `${courseName} · 미분류 등록`;
+          showToast(submitRes.matchedItems.length ? `${submitRes.matchedItems.length}개 항목 반영 완료` : "미분류 이수증으로 등록되었습니다.");
+        } else {
+          const subId = "sub_" + Date.now();
+          state.store.mySubmissions = state.store.mySubmissions || [];
+          state.store.mySubmissions.unshift({
+            id: subId, submittedAt: formatTimestamp(), courseName, certNo, date, method: redactState.method,
+            matchedItems: finalMatched, status: finalMatched.length ? "반영완료" : "미분류", pdfDataUrl: pdf.base64 ? `data:application/pdf;base64,${pdf.base64}` : ""
+          });
+          if (finalMatched.length) {
+            finalMatched.forEach(itemId => { me.records[itemId] = { completed: true, date, certNo, method: redactState.method, subId }; });
+            state.lastNotice = `${courseName} · ${finalMatched.length}개 반영`;
+            showToast(`${finalMatched.length}개 항목 반영 완료`);
+          } else {
+            const normKey = normalizeCourseKey(courseName);
+            let pending = state.store.pendingCourses.find(p => p.normKey === normKey);
+            if (!pending) { pending = { id: "p_" + Date.now(), courseName, normKey, submissions: [] }; state.store.pendingCourses.unshift(pending); }
+            pending.submissions.push({ teacherName: me.name, date, certNo, method: redactState.method });
+            state.lastNotice = `${courseName} · 미분류 등록`;
+            showToast("미분류 이수증으로 등록되었습니다.");
+          }
+          saveStore(state.store);
+        }
+        closeRedactModal(); refreshAllCards();
+      } catch (err) {
+        if (err.message !== "SESSION_EXPIRED") showToast("제출 중 오류가 발생했습니다.");
+      } finally { redactSubmitBtn.disabled = false; redactSubmitBtn.textContent = "가린 PDF 제출"; }
+    });
+
+    /* =========================================================================
+       10. SIGNATURE PAD INITIALIZER
+       ========================================================================= */
+    function initSignatureCanvases(root = document) {
+      const me = getCurrentStaffRecord();
+      root.querySelectorAll(".sig-canvas").forEach(canvas => {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        const dpr = window.devicePixelRatio || 1, tw = Math.floor(rect.width * dpr), th = Math.floor(rect.height * dpr);
+        if (canvas.width !== tw || canvas.height !== th) {
+          const prev = canvas.dataset.hasStroke === "true" ? canvas.toDataURL() : me?.signatureDataUrl;
+          canvas.width = tw; canvas.height = th;
+          const ctx = canvas.getContext("2d");
+          ctx.scale(dpr, dpr); ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.lineWidth = 2; ctx.strokeStyle = "#0F172A";
+          if (prev) { const img = new Image(); img.onload = () => { ctx.drawImage(img, 0, 0, rect.width, rect.height); canvas.dataset.hasStroke = "true"; }; img.src = prev; }
+        }
+        if (canvas.dataset.bound === "true") return;
+        canvas.dataset.bound = "true";
+        let drawing = false;
+        const getPos = (e) => { const r = canvas.getBoundingClientRect(), pt = e.touches ? e.touches[0] : e; return { x: pt.clientX - r.left, y: pt.clientY - r.top }; };
+        const start = (e) => { e.stopPropagation(); drawing = true; const ctx = canvas.getContext("2d"), { x, y } = getPos(e); ctx.beginPath(); ctx.moveTo(x, y); canvas.dataset.hasStroke = "true"; };
+        const move = (e) => { if (!drawing) return; e.preventDefault(); e.stopPropagation(); const ctx = canvas.getContext("2d"), { x, y } = getPos(e); ctx.lineTo(x, y); ctx.stroke(); };
+        const end = (e) => { if (drawing) { e.stopPropagation(); drawing = false; } };
+        canvas.addEventListener("mousedown", start); canvas.addEventListener("mousemove", move); window.addEventListener("mouseup", end);
+        canvas.addEventListener("touchstart", start, { passive: true }); canvas.addEventListener("touchmove", move, { passive: false }); window.addEventListener("touchend", end, { passive: true });
+      });
+    }
+
+    /* =========================================================================
+       11. EXPANDED '자세히' SHEET (UNIFIED LANGUAGE WITH CARDS)
+       ========================================================================= */
+    const detailBackdrop = document.getElementById("detailBackdrop");
+    const detailTitle = document.getElementById("detailTitle");
+    const detailMeta = document.getElementById("detailMeta");
+    const detailBody = document.getElementById("detailBody");
+
+    function openDetail(tabId) {
+      state.detailTabId = tabId;
+      renderDetailContent(tabId);
+      workspace.classList.add("is-receded");
+      detailBackdrop.classList.add("is-open");
+      detailBackdrop.setAttribute("aria-hidden", "false");
+      setTimeout(() => initSignatureCanvases(detailBody), 60);
+    }
+
+    function closeDetail() {
+      state.detailTabId = null;
+      workspace.classList.remove("is-receded");
+      detailBackdrop.classList.remove("is-open");
+      detailBackdrop.setAttribute("aria-hidden", "true");
+    }
+
+    document.getElementById("detailCloseBtn").addEventListener("click", closeDetail);
+    detailBackdrop.addEventListener("click", (e) => { if (e.target === detailBackdrop) closeDetail(); });
+
+    function renderDetailContent(tabId) {
+      const tab = getTabs().find(t => t.id === tabId);
+      if (!tab) return;
+      detailTitle.textContent = tab.title;
+      detailMeta.textContent = tab.summary;
+      if (tabId === "status") renderStatusDetail();
+      else if (tabId === "submit") renderSubmitDetail();
+      else if (tabId === "sign") renderSignDetail();
+      else if (tabId === "admin") renderAdminDetail();
+    }
+
+    /* --- 11-A. 이수 현황 자세히 (이수 목록 · 제출 기록 · 부서별 안내) --- */
+    function renderStatusDetail() {
+      const subTabs = [
+        { id: "list",    label: "이수 목록" },
+        { id: "history", label: `제출 기록 (${(state.store.mySubmissions || []).length})` },
+        { id: "guide",   label: "부서별 안내" }
+      ];
+      detailBody.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center gap-5 border-b pb-1" style="border-color: var(--border-hairline);">
+            ${subTabs.map(t => `<button type="button" class="filter-tab st-sub-btn ${state.statusSubTab === t.id ? "is-active" : ""}" data-sub="${t.id}">${t.label}</button>`).join("")}
+          </div>
+          <div id="statusSubContent"></div>
+        </div>
+      `;
+      detailBody.querySelectorAll(".st-sub-btn").forEach(btn => {
+        btn.addEventListener("click", () => { state.statusSubTab = btn.dataset.sub; renderStatusDetail(); });
+      });
+      const box = document.getElementById("statusSubContent");
+      if (state.statusSubTab === "list") renderStatusList(box);
+      else if (state.statusSubTab === "history") renderStatusHistory(box);
+      else renderStatusGuide(box);
+    }
+
+    function renderStatusList(box) {
+      const sm = getStatusMetrics();
+      const me = getCurrentStaffRecord();
+      const filtered = sm.items.filter(m => {
+        const done = Boolean(sm.records[m.id]?.completed);
+        return state.statusFilter === "미이수" ? !done : (state.statusFilter === "이수" ? done : true);
+      });
+      box.innerHTML = `
+        <div class="space-y-3">
+          <div class="flex items-center gap-2">
+            ${["전체", "미이수", "이수"].map(f => `<button type="button" class="mono-chip st-flt ${state.statusFilter === f ? "is-active" : ""}" data-f="${f}">${f}</button>`).join("")}
+          </div>
+          <div class="divide-y" style="border-color: var(--border-hairline);">
+            ${filtered.map(item => {
+              const rec = sm.records[item.id];
+              const done = Boolean(rec?.completed);
+              const dl = resolveDeadlineInfo(item, me, state.academicYear);
+              return `
+                <div class="py-3 flex items-center justify-between gap-4">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <span class="dot ${done ? "dot-filled" : "dot-empty"}"></span>
+                    <div class="min-w-0">
+                      <p class="text-[13.5px] font-medium truncate" style="color: var(--ink-900);">${esc(item.full)}</p>
+                      <p class="text-[11.5px] tabular-nums mt-0.5 truncate" style="color: var(--ink-500);">
+                        ${esc(item.cycle)} · ${esc(item.dept || "")}${done ? ` · ${esc(rec.date || "")} · ${esc(rec.method || "")}` : ` · 기한 ${esc(dl.text)} (${esc(dl.label)})`}
+                      </p>
+                    </div>
+                  </div>
+                  <span class="text-[12px] font-medium shrink-0" style="color: ${done ? "var(--ink-900)" : "var(--ink-400)"};">${done ? "완료" : "미이수"}</span>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+      box.querySelectorAll(".st-flt").forEach(btn => btn.addEventListener("click", () => { state.statusFilter = btn.dataset.f; renderStatusList(box); }));
+    }
+
+    function renderStatusHistory(box) {
+      const subs = state.store.mySubmissions || [];
+      box.innerHTML = subs.length ? `
+        <div class="space-y-2.5">
+          ${subs.map(s => `
+            <div class="glass-panel flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-[13px] font-semibold truncate" style="color: var(--ink-900);">${esc(s.courseName)}</p>
+                <p class="text-[11.5px] tabular-nums mt-0.5" style="color: var(--ink-500);">
+                  ${esc(s.date)} · ${esc(s.certNo || "이수번호 없음")} · ${esc(s.status)} (${(s.matchedItems || []).length}개 항목)
+                </p>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                ${(s.fileId || s.pdfDataUrl) ? `<button type="button" class="btn-glass-sm view-sub-btn" data-fid="${esc(s.fileId || "")}" data-url="${esc(s.pdfDataUrl || "")}">열람</button>` : ""}
+                <button type="button" class="btn-text del-sub-btn" data-sid="${esc(s.id)}">삭제</button>
+              </div>
+            </div>
+          `).join("")}
+          <div id="subPreviewWrap"></div>
+        </div>
+      ` : `<p class="py-8 text-center text-[12.5px]" style="color: var(--ink-400);">제출한 이수증이 없습니다.</p>`;
+
+      box.querySelectorAll(".view-sub-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const wrap = document.getElementById("subPreviewWrap");
+          const localUrl = btn.dataset.url;
+          if (localUrl) { wrap.innerHTML = `<iframe src="${localUrl}" class="w-full h-[380px] rounded-2xl border mt-2" style="border-color: var(--border-control);"></iframe>`; return; }
+          if (isLiveServer() && btn.dataset.fid) {
+            wrap.innerHTML = `<p class="text-[12px] py-2" style="color: var(--ink-500);">파일 불러오는 중...</p>`;
+            const res = await apiPost("viewFile", { fileId: btn.dataset.fid });
+            if (res?.ok) wrap.innerHTML = `<iframe src="data:${res.mimeType};base64,${res.base64}" class="w-full h-[380px] rounded-2xl border mt-2" style="border-color: var(--border-control);"></iframe>`;
+            else wrap.innerHTML = `<p class="text-[12px]" style="color: var(--ink-500);">${esc(res?.error || "파일 열람 실패")}</p>`;
+          }
+        });
+      });
+
+      box.querySelectorAll(".del-sub-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const sid = btn.dataset.sid;
+          if (isLiveServer()) {
+            const res = await apiPost("deleteSubmission", { submissionId: sid });
+            if (!res?.ok) { showToast(res?.error || "삭제 실패"); return; }
+            if (res.bootstrap) applyServerBootstrap(res.bootstrap);
+          } else {
+            state.store.mySubmissions = (state.store.mySubmissions || []).filter(x => x.id !== sid);
+            const me = getCurrentStaffRecord();
+            Object.keys(me.records || {}).forEach(k => { if (me.records[k].subId === sid) delete me.records[k]; });
+            saveStore(state.store);
+          }
+          refreshAllCards(); renderStatusDetail(); showToast("제출 기록이 삭제되었습니다.");
+        });
+      });
+    }
+
+    function renderStatusGuide(box) {
+      const byDept = {};
+      getMandatoryItems().forEach(m => { const d = m.dept || "기타"; (byDept[d] = byDept[d] || []).push(m); });
+      box.innerHTML = `
+        <div class="space-y-3">
+          ${Object.keys(byDept).sort().map(dept => `
+            <div class="glass-panel space-y-2">
+              <p class="text-[12.5px] font-semibold" style="color: var(--ink-900);">${esc(dept)}</p>
+              <div class="divide-y" style="border-color: var(--border-hairline);">
+                ${byDept[dept].map(m => `
+                  <div class="py-2 flex items-start justify-between gap-3 text-[12px]">
+                    <div class="min-w-0">
+                      <p class="font-medium" style="color: var(--ink-900);">${esc(m.full)} <span class="text-[11px]" style="color: var(--ink-400);">(${esc(m.target)} · ${esc(m.cycle)})</span></p>
+                      <p class="text-[11.5px] mt-0.5" style="color: var(--ink-500);">${esc(m.recommended || "-")}</p>
+                    </div>
+                    <span class="tabular-nums text-[11.5px] shrink-0" style="color: var(--ink-500);">${esc(m.deadline || "-")}${m.newDeadline ? ` / 신규 ${esc(m.newDeadline)}` : ""}</span>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderSubmitDetail() {
+      detailBody.innerHTML = `
+        <div class="space-y-4">
+          <div class="upload-surface !flex-none py-10" id="modalDropzone">
+            <input type="file" class="hidden" id="modalCertInput" accept=".pdf,.jpg,.jpeg,.png" />
+            <span class="text-[14px] font-semibold" style="color: var(--ink-900);">이수증 올리기 · 끌어놓기 · Ctrl+V</span>
+            <span class="text-[12px]" style="color: var(--ink-500);">PDF · JPG · PNG (로컬 인식 및 민감정보 가림)</span>
+          </div>
+          <div class="flex justify-end"><button type="button" class="btn-glass-sm" id="modalSampleBtn">샘플 테스트</button></div>
+        </div>
+      `;
+      const dz = document.getElementById("modalDropzone"), inp = document.getElementById("modalCertInput");
+      dz.addEventListener("click", () => inp.click());
+      inp.addEventListener("change", () => { if (inp.files?.[0]) { closeDetail(); processCertificateFile(inp.files[0]); } });
+      document.getElementById("modalSampleBtn").addEventListener("click", () => { closeDetail(); runSampleCertificateTest(); });
+    }
+
+    function renderSignDetail() {
+      const me = getCurrentStaffRecord();
+      const openSess = (state.store.sessions || []).filter(s => s.open);
+      detailBody.innerHTML = `
+        <div class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <select id="mSignSess" class="glass-select">
+              <option value="">일반 이수 확인 서명</option>
+              ${openSess.map(s => `<option value="${esc(s.id)}" ${state.selectedSessionId === s.id ? "selected" : ""}>${esc(s.title)} (${esc(s.code)})</option>`).join("")}
+            </select>
+            <input id="mSignCode" type="text" inputmode="numeric" maxlength="6" class="glass-input tabular-nums" placeholder="교내 연수 6자리 코드" value="${esc(state.qrCodeParam)}" />
+          </div>
+          <div class="sig-inset" style="min-height: 220px;"><div class="sig-baseline"></div><canvas class="sig-canvas" data-pad="modal"></canvas></div>
+          <div class="flex items-center justify-between">
+            <span class="inline-flex items-center gap-2 text-[12px] tabular-nums" style="color: var(--ink-500);">
+              <span class="dot ${me?.signedAt ? "dot-filled" : "dot-empty"}"></span>
+              ${esc(me?.name || "")} · ${me?.signedAt ? `최근 서명 ${esc(me.signedAt)}` : "미완료"}
+            </span>
+            <div class="flex items-center gap-2">
+              <button type="button" class="btn-text" id="mSigClear">지우기</button>
+              <button type="button" class="btn-ink-sm" id="mSigSave">서명 제출</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById("mSigClear").addEventListener("click", () => {
+        const c = detailBody.querySelector(".sig-canvas");
+        if (c) { c.getContext("2d").clearRect(0, 0, c.width, c.height); c.dataset.hasStroke = "false"; }
+      });
+      document.getElementById("mSigSave").addEventListener("click", async () => {
+        const ok = await persistSignature(detailBody.querySelector(".sig-canvas"), document.getElementById("mSignSess").value, document.getElementById("mSignCode").value.trim());
+        if (ok) { renderSignDetail(); setTimeout(() => initSignatureCanvases(detailBody), 20); }
+      });
+    }
+
+    /* =========================================================================
+       12. ADMIN DETAIL SHEET (4 INTUITIVE TABS)
+       ========================================================================= */
+    function renderAdminDetail() {
+      const subTabs = [
+        { id: "matrix",   label: "현황표" },
+        { id: "unmapped", label: `미분류 이수증 (${state.store.pendingCourses.length})` },
+        { id: "sessions", label: "교내 연수" },
+        { id: "settings", label: "명단 · 설정" }
+      ];
+
+      detailBody.innerHTML = `
+        <div class="space-y-4">
+          <div class="flex items-center gap-5 overflow-x-auto pb-1 border-b no-print" style="border-color: var(--border-hairline);">
+            ${subTabs.map(st => `<button type="button" class="filter-tab admin-sub-btn ${state.adminSubTab === st.id ? "is-active" : ""}" data-sub="${st.id}">${st.label}</button>`).join("")}
+          </div>
+          <div id="adminSubContent"></div>
+        </div>
+      `;
+      detailBody.querySelectorAll(".admin-sub-btn").forEach(btn => {
+        btn.addEventListener("click", () => { state.adminSubTab = btn.dataset.sub; renderAdminDetail(); });
+      });
+
+      const container = document.getElementById("adminSubContent");
+      if (state.adminSubTab === "matrix") renderAdminMatrix(container);
+      else if (state.adminSubTab === "unmapped") renderAdminUnmapped(container);
+      else if (state.adminSubTab === "sessions") renderAdminSessions(container);
+      else renderAdminSettings(container);
+    }
+
+    /* --- 12-A. 현황표 --- */
+    function renderAdminMatrix(container) {
+      const items = getMandatoryItems();
+      const activeStaff = state.store.staff.filter(s => s.status !== "전출");
+      const depts = ["전체", ...Array.from(new Set(activeStaff.map(s => s.dept || "기타")))];
+      const q = state.adminSearch.trim().toLowerCase();
+      const filtered = activeStaff.filter(s => (state.adminDeptFilter === "전체" || (s.dept || "기타") === state.adminDeptFilter) && (!q || s.name.toLowerCase().includes(q)));
+
+      container.innerHTML = `
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <select id="admDeptSel" class="glass-select !w-28 !py-1.5 !text-[12px]">
+                ${depts.map(d => `<option value="${esc(d)}" ${state.adminDeptFilter === d ? "selected" : ""}>${esc(d)}</option>`).join("")}
+              </select>
+              <input id="admSearchInp" type="text" class="glass-input !w-32 !py-1.5 !text-[12px]" placeholder="성명 검색" value="${esc(state.adminSearch)}" />
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" id="copyIncompleteBtn" class="btn-glass-sm">미제출자 복사</button>
+              <button type="button" id="exportCsvBtn" class="btn-glass-sm">CSV</button>
+              <button type="button" id="exportXlsxBtn" class="btn-glass-sm">부서별 엑셀</button>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="matrix-table">
+              <thead><tr><th>성명</th>${items.map(m => `<th title="${esc(m.full)}">${esc(m.label)}</th>`).join("")}</tr></thead>
+              <tbody>
+                ${filtered.map(s => `
+                  <tr>
+                    <td class="font-medium" style="color: var(--ink-900);">${esc(s.name)} <span class="text-[10.5px]" style="color: var(--ink-400);">${esc(s.dept || "")}</span></td>
+                    ${items.map(m => `<td><span class="dot dot-sm ${s.records?.[m.id]?.completed ? "dot-filled" : "dot-empty"}"></span></td>`).join("")}
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("admDeptSel").addEventListener("change", (e) => { state.adminDeptFilter = e.target.value; renderAdminMatrix(container); });
+      document.getElementById("admSearchInp").addEventListener("input", (e) => {
+        state.adminSearch = e.target.value; renderAdminMatrix(container);
+        const next = document.getElementById("admSearchInp"); if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length); }
+      });
+      document.getElementById("copyIncompleteBtn").addEventListener("click", () => {
+        const lines = items.map(m => {
+          const names = filtered.filter(s => !s.records?.[m.id]?.completed).map(s => s.name);
+          return names.length ? `${m.full}: ${names.join(", ")}` : null;
+        }).filter(Boolean);
+        copyTextToClipboard(lines.join("\n") || "미제출자 없음");
+        showToast("미제출자 명단 복사 완료");
+      });
+      document.getElementById("exportCsvBtn").addEventListener("click", () => {
+        const headers = ["성명", "부서", ...items.map(m => m.full)];
+        const rows = filtered.map(s => [s.name, s.dept || "", ...items.map(m => s.records?.[m.id]?.completed ? "이수" : "미이수")]);
+        const csv = "\uFEFF" + [headers, ...rows].map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+        const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+        const a = document.createElement("a"); a.href = url; a.download = `이수현황_${formatToday()}.csv`; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+      });
+      document.getElementById("exportXlsxBtn").addEventListener("click", () => {
+        if (!window.XLSX) return;
+        const wb = XLSX.utils.book_new();
+        const headers = ["성명", "부서", "직종", "완료", ...items.map(m => m.full)];
+        const toRows = (list) => [headers, ...list.map(s => [s.name, s.dept || "", s.job || "", `${items.filter(m => s.records?.[m.id]?.completed).length}/${items.length}`, ...items.map(m => s.records?.[m.id]?.completed ? "●" : "○")])];
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(toRows(activeStaff)), "전체");
+        depts.filter(d => d !== "전체").forEach(dept => {
+          const sub = activeStaff.filter(s => (s.dept || "기타") === dept);
+          if (sub.length) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(toRows(sub)), dept.slice(0, 30));
+        });
+        XLSX.writeFile(wb, `숭의여자중학교_이수현황_${formatToday()}.xlsx`);
+      });
+    }
+
+    /* --- 12-B. 미분류 이수증 (자동 분류 규칙 기억) --- */
+    function renderAdminUnmapped(container) {
+      const items = getMandatoryItems();
+      const pending = state.store.pendingCourses;
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="glass-notice">
+            시스템이 어떤 연수인지 자동으로 찾지 못한 이수증입니다. 해당하는 필수연수를 체크해 연결하면 같은 과정명으로 낸 교직원 모두에게 자동 반영됩니다.
+          </div>
+
+          ${pending.length ? pending.map(p => `
+            <div class="glass-panel space-y-3">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0">
+                  <p class="text-[13.5px] font-semibold truncate" style="color: var(--ink-900);">${esc(p.courseName)}</p>
+                  <p class="text-[11.5px] mt-0.5" style="color: var(--ink-500);">제출 ${p.submissions.length}명 · ${esc(p.submissions.map(s => s.teacherName).join(", "))}</p>
+                </div>
+                <button type="button" class="btn-ink-sm map-pending-btn shrink-0" data-pid="${esc(p.id)}">연결 반영</button>
+              </div>
+              <div class="grid grid-cols-3 sm:grid-cols-4 gap-1.5">
+                ${items.map(m => `
+                  <label class="inline-flex items-center gap-1.5 text-[11.5px] cursor-pointer" style="color: var(--ink-700);">
+                    <input type="checkbox" class="map-cb-${esc(p.id)}" value="${esc(m.id)}" />
+                    <span class="truncate">${esc(m.label)}</span>
+                  </label>
+                `).join("")}
+              </div>
+              <label class="inline-flex items-center gap-2 text-[11.5px] cursor-pointer" style="color: var(--ink-500);">
+                <input type="checkbox" class="map-rem-${esc(p.id)}" checked />
+                <span>이 과정명 자동 분류 기억 (다음부터 자동 체크)</span>
+              </label>
+            </div>
+          `).join("") : `<p class="py-5 text-center text-[12.5px]" style="color: var(--ink-400);">미분류 이수증이 없습니다.</p>`}
+
+          <div class="pt-3 border-t space-y-2" style="border-color: var(--border-hairline);">
+            <p class="text-[12px] font-semibold" style="color: var(--ink-500);">기억된 자동 분류 규칙 (${state.store.courseDict.length})</p>
+            <div class="divide-y" style="border-color: var(--border-hairline);">
+              ${state.store.courseDict.map(d => `
+                <div class="py-2 flex items-center justify-between text-[12px]">
+                  <span class="font-medium" style="color: var(--ink-900);">${esc(d.title)}</span>
+                  <span class="tabular-nums" style="color: var(--ink-500);">${d.items.length}개 항목</span>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+
+      container.querySelectorAll(".map-pending-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const pid = btn.dataset.pid;
+          const pIdx = state.store.pendingCourses.findIndex(x => x.id === pid);
+          if (pIdx === -1) return;
+          const itemIds = Array.from(container.querySelectorAll(`.map-cb-${CSS.escape(pid)}:checked`)).map(c => c.value);
+          const rememberRule = container.querySelector(`.map-rem-${CSS.escape(pid)}`)?.checked !== false;
+          if (!itemIds.length) { showToast("연결할 항목을 1개 이상 선택해 주세요."); return; }
+
+          if (isLiveServer()) {
+            const res = await apiPost("resolvePending", { pendingId: pid, itemIds, rememberRule });
+            if (!res?.ok) { showToast(res?.error || "반영 실패"); return; }
+            if (res.bootstrap) applyServerBootstrap(res.bootstrap);
+          } else {
+            const p = state.store.pendingCourses[pIdx];
+            if (rememberRule) state.store.courseDict.unshift({ key: p.normKey, title: p.courseName, items: itemIds });
+            p.submissions.forEach(sub => {
+              const teacher = state.store.staff.find(s => s.name === sub.teacherName);
+              if (teacher) itemIds.forEach(mid => { teacher.records[mid] = { completed: true, date: sub.date, certNo: sub.certNo, method: "자동분류" }; });
+            });
+            state.store.pendingCourses.splice(pIdx, 1);
+            saveStore(state.store);
+          }
+          refreshAllCards(); renderAdminDetail(); showToast("연결 및 반영 완료");
+        });
+      });
+    }
+
+    /* --- 12-C. 교내 연수 (QR·6자리 코드 생성 + 서명부 인쇄 + 일괄 완료 체크) --- */
+    function renderAdminSessions(container) {
+      const items = getMandatoryItems();
+      const sessions = state.store.sessions || [];
+      const activeStaff = state.store.staff.filter(s => s.status !== "전출");
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="glass-panel space-y-3 no-print">
+            <p class="text-[12.5px] font-semibold" style="color: var(--ink-900);">QR 서명 연수 만들기</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <input id="newSesTitle" type="text" class="glass-input" placeholder="연수명 (예: 교내 심폐소생술)" />
+              <input id="newSesDate" type="text" class="glass-input tabular-nums" value="${formatToday()}" />
+              <select id="newSesItem" class="glass-select">${items.map(m => `<option value="${esc(m.id)}">${esc(m.full)}</option>`).join("")}</select>
+            </div>
+            <div class="flex justify-end"><button type="button" id="createSesBtn" class="btn-ink-sm">생성 (6자리 코드 발급)</button></div>
+          </div>
+
+          <div class="space-y-2 no-print">
+            ${sessions.map(s => `
+              <div class="glass-panel flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p class="text-[13px] font-semibold" style="color: var(--ink-900);">${esc(s.title)}</p>
+                  <p class="text-[11.5px] tabular-nums mt-0.5" style="color: var(--ink-500);">${esc(s.date)} · 코드 <strong>${esc(s.code)}</strong> · ${s.open ? "진행 중" : "마감"}</p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" class="btn-glass-sm ses-qr-btn" data-code="${esc(s.code)}" data-title="${esc(s.title)}">QR 보기</button>
+                  <button type="button" class="btn-glass-sm ses-sheet-btn" data-sid="${esc(s.id)}">서명부</button>
+                  <button type="button" class="btn-text ses-toggle-btn" data-sid="${esc(s.id)}" data-open="${s.open ? "0" : "1"}">${s.open ? "마감" : "열기"}</button>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+
+          <div id="sesPopupArea"></div>
+
+          <div class="glass-panel space-y-3 no-print">
+            <p class="text-[12.5px] font-semibold" style="color: var(--ink-900);">참석자 일괄 완료 체크 (서명 없이 바로 반영)</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <select id="batchItemSel" class="glass-select">${items.map(m => `<option value="${esc(m.id)}">${esc(m.full)} (${esc(m.cycle)})</option>`).join("")}</select>
+              <input id="batchDateInp" type="text" class="glass-input tabular-nums" value="${formatToday()}" />
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-[140px] overflow-y-auto p-2 rounded-xl border" style="border-color: var(--border-hairline); background: rgba(255,255,255,0.4);">
+              ${activeStaff.map(s => `<label class="inline-flex items-center gap-2 text-[12px] cursor-pointer"><input type="checkbox" class="batch-staff-cb" value="${esc(s.name)}" checked /><span>${esc(s.name)}</span></label>`).join("")}
+            </div>
+            <div class="flex items-center justify-between">
+              <button type="button" id="batchToggleAllBtn" class="btn-text !p-0">전체 선택/해제</button>
+              <button type="button" id="batchApplyBtn" class="btn-ink-sm">일괄 완료 반영</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById("createSesBtn").addEventListener("click", async () => {
+        const title = document.getElementById("newSesTitle").value.trim();
+        const date = document.getElementById("newSesDate").value.trim() || formatToday();
+        const itemId = document.getElementById("newSesItem").value;
+        if (!title) { showToast("연수명을 입력해 주세요."); return; }
+        if (isLiveServer()) {
+          const res = await apiPost("createSession", { title, date, itemIds: [itemId] });
+          if (!res?.ok) { showToast(res?.error || "생성 실패"); return; }
+          if (res.bootstrap) applyServerBootstrap(res.bootstrap);
+        } else {
+          const code = String(Math.floor(100000 + Math.random() * 900000));
+          state.store.sessions.unshift({ id: "ses_" + Date.now(), title, date, items: [itemId], code, open: true, signed: [] });
+          saveStore(state.store);
+        }
+        refreshAllCards(); renderAdminDetail(); showToast("교내 연수가 생성되었습니다.");
+      });
+
+      container.querySelectorAll(".ses-qr-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const code = btn.dataset.code, title = btn.dataset.title;
+          const url = `${location.origin}${location.pathname}?code=${encodeURIComponent(code)}`;
+          let qrImg = "";
+          if (window.qrcode) { const qr = window.qrcode(0, "M"); qr.addData(url); qr.make(); qrImg = qr.createImgTag(6); }
+          document.getElementById("sesPopupArea").innerHTML = `
+            <div class="glass-panel text-center space-y-2">
+              <p class="text-[14px] font-semibold" style="color: var(--ink-900);">${esc(title)}</p>
+              <p class="tabular-nums text-[22px] font-semibold tracking-widest" style="color: var(--ink-900);">${esc(code)}</p>
+              <div class="inline-block p-3 bg-white rounded-2xl">${qrImg}</div>
+              <p class="text-[11px] break-all" style="color: var(--ink-500);">${esc(url)}</p>
+            </div>
+          `;
+        });
+      });
+
+      container.querySelectorAll(".ses-sheet-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const sid = btn.dataset.sid;
+          let sheetData = null;
+          if (isLiveServer()) {
+            const res = await apiPost("getSignSheet", { sessionId: sid });
+            if (res?.ok) sheetData = res;
+          } else {
+            const s = (state.store.sessions || []).find(x => x.id === sid);
+            if (s) {
+              const signed = s.signed || [];
+              const signedNames = signed.map(x => x.name);
+              const unsigned = activeStaff.filter(st => !signedNames.includes(st.name)).map(st => ({ name: st.name, dept: st.dept }));
+              sheetData = { session: s, signed, unsigned };
+            }
+          }
+          if (!sheetData) return;
+          document.getElementById("sesPopupArea").innerHTML = `
+            <div class="glass-panel space-y-3">
+              <div class="flex items-center justify-between">
+                <p class="text-[13.5px] font-semibold" style="color: var(--ink-900);">${esc(sheetData.session.title)} 서명부 (${sheetData.signed.length}명)</p>
+                <button type="button" class="btn-glass-sm no-print" onclick="window.print()">인쇄</button>
+              </div>
+              <table class="matrix-table">
+                <thead><tr><th>성명</th><th>부서</th><th>서명시각</th><th>서명</th></tr></thead>
+                <tbody>
+                  ${sheetData.signed.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.dept || "")}</td><td class="tabular-nums">${esc(x.signedAt || "")}</td><td>${x.signDataUrl ? `<img src="${x.signDataUrl}" class="h-7 mx-auto" />` : "완료"}</td></tr>`).join("") || `<tr><td colspan="4" style="color: var(--ink-400);">서명자 없음</td></tr>`}
+                </tbody>
+              </table>
+              <p class="text-[11.5px]" style="color: var(--ink-500);">미서명 (${sheetData.unsigned.length}명): ${esc(sheetData.unsigned.map(u => u.name).join(", ") || "없음")}</p>
+            </div>
+          `;
+        });
+      });
+
+      container.querySelectorAll(".ses-toggle-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const sid = btn.dataset.sid, nextOpen = btn.dataset.open === "1";
+          if (isLiveServer()) {
+            const res = await apiPost("toggleSession", { sessionId: sid, open: nextOpen });
+            if (res?.bootstrap) applyServerBootstrap(res.bootstrap);
+          } else {
+            const s = (state.store.sessions || []).find(x => x.id === sid);
+            if (s) s.open = nextOpen;
+            saveStore(state.store);
+          }
+          refreshAllCards(); renderAdminDetail();
+        });
+      });
+
+      document.getElementById("batchToggleAllBtn").addEventListener("click", () => {
+        const cbs = Array.from(container.querySelectorAll(".batch-staff-cb"));
+        const allChecked = cbs.every(c => c.checked);
+        cbs.forEach(c => { c.checked = !allChecked; });
+      });
+
+      document.getElementById("batchApplyBtn").addEventListener("click", async () => {
+        const itemId = document.getElementById("batchItemSel").value;
+        const date = document.getElementById("batchDateInp").value.trim() || formatToday();
+        const staffNames = Array.from(container.querySelectorAll(".batch-staff-cb:checked")).map(c => c.value);
+        if (!staffNames.length) { showToast("참석자를 선택해 주세요."); return; }
+        if (isLiveServer()) {
+          const res = await apiPost("batchInhouse", { itemId, date, staffNames });
+          if (!res?.ok) { showToast(res?.error || "반영 실패"); return; }
+          if (res.bootstrap) applyServerBootstrap(res.bootstrap);
+        } else {
+          state.store.staff.forEach(s => { if (staffNames.includes(s.name)) s.records[itemId] = { completed: true, date, certNo: "자체연수", method: "자체" }; });
+          saveStore(state.store);
+        }
+        refreshAllCards(); showToast(`${staffNames.length}명 일괄 반영 완료`);
+      });
+    }
+
+    /* --- 12-D. 명단 · 설정 (엑셀 업로드 · PIN 초기화 · 담당자 · 항목 On/Off) --- */
+    function renderAdminSettings(container) {
+      const prev = state.excelPreview;
+      const staff = state.store.staff || [];
+      const managers = state.store.managers || [];
+
+      container.innerHTML = `
+        <div class="space-y-4">
+          <div class="glass-panel space-y-3">
+            <p class="text-[12.5px] font-semibold" style="color: var(--ink-900);">교직원 명단 엑셀 반영</p>
+            <div class="upload-surface !flex-none py-5" id="excelDropzone">
+              <input type="file" class="hidden" id="excelFileInput" accept=".xlsx,.xls,.csv" />
+              <span class="text-[13px] font-semibold" style="color: var(--ink-900);">엑셀(.xlsx · .xls · .csv) 올리기</span>
+              <span class="text-[11.5px]" style="color: var(--ink-500);">성명·이메일·부서·직종·임용일만 추출 · 민감 열 즉시 폐기</span>
+            </div>
+            ${prev ? `
+              <div class="space-y-2 pt-1">
+                <div class="flex items-center justify-between text-[12px]">
+                  <span class="font-semibold" style="color: var(--ink-900);">미리보기</span>
+                  <span class="tabular-nums" style="color: var(--ink-500);">신규 ${prev.added.length} · 변경 ${prev.updated.length} · 전출 ${prev.left.length}</span>
+                </div>
+                <div class="flex justify-end gap-2">
+                  <button type="button" id="excelCancelBtn" class="btn-glass-sm">취소</button>
+                  <button type="button" id="excelApplyBtn" class="btn-ink-sm">명단 반영</button>
+                </div>
+              </div>
+            ` : ""}
+          </div>
+
+          <div class="glass-panel space-y-2.5">
+            <p class="text-[12.5px] font-semibold" style="color: var(--ink-900);">교직원 PIN 초기화 (${staff.filter(s => s.status !== "전출").length}명)</p>
+            <div class="divide-y max-h-[160px] overflow-y-auto" style="border-color: var(--border-hairline);">
+              ${staff.filter(s => s.status !== "전출").map(s => `
+                <div class="py-1.5 flex items-center justify-between text-[12px]">
+                  <span><strong>${esc(s.name)}</strong> <span style="color: var(--ink-500);">${esc(s.dept || "")} · ${esc(s.email || "이메일 미등록")}</span></span>
+                  <button type="button" class="btn-text reset-pin-btn" data-id="${esc(s.id || "")}" data-name="${esc(s.name)}">PIN 초기화</button>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="glass-panel space-y-2.5">
+            <div class="flex items-center justify-between">
+              <p class="text-[12.5px] font-semibold" style="color: var(--ink-900);">22개 필수연수 항목 사용 설정</p>
+              <button type="button" id="saveStdBtn" class="btn-ink-sm">기준 저장</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+              ${ALL_STANDARDS.map(s => `
+                <label class="inline-flex items-center gap-1.5 text-[11.5px] cursor-pointer" style="color: var(--ink-700);">
+                  <input type="checkbox" class="std-toggle-cb" value="${esc(s.id)}" ${s.enabled !== false ? "checked" : ""} />
+                  <span class="truncate">${esc(s.label)}</span>
+                </label>
+              `).join("")}
+            </div>
+          </div>
+
+          <div class="glass-panel space-y-2.5">
+            <div class="flex items-center justify-between">
+              <p class="text-[12.5px] font-semibold" style="color: var(--ink-900);">관리자 · 부서 담당자</p>
+              <div class="flex items-center gap-2">
+                <button type="button" id="addMgrBtn" class="btn-glass-sm">추가</button>
+                <button type="button" id="saveMgrBtn" class="btn-ink-sm">저장</button>
+              </div>
+            </div>
+            <div id="mgrRowsWrap" class="space-y-2">
+              ${managers.map((m, i) => `
+                <div class="grid grid-cols-12 gap-1.5 items-center mgr-row">
+                  <input type="text" class="glass-input !py-1 !text-[12px] col-span-4 mgr-email" placeholder="이메일" value="${esc(m.email)}" />
+                  <input type="text" class="glass-input !py-1 !text-[12px] col-span-3 mgr-name" placeholder="성명" value="${esc(m.name)}" />
+                  <select class="glass-select !py-1 !text-[12px] col-span-3 mgr-role">
+                    <option value="관리자" ${m.role === "관리자" ? "selected" : ""}>관리자</option>
+                    <option value="담당" ${m.role !== "관리자" ? "selected" : ""}>담당</option>
+                  </select>
+                  <button type="button" class="btn-text col-span-2 del-mgr-btn">삭제</button>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </div>
+      `;
+
+      const dz = document.getElementById("excelDropzone"), inp = document.getElementById("excelFileInput");
+      dz.addEventListener("click", () => inp.click());
+      inp.addEventListener("change", () => { if (inp.files[0]) parseStaffExcel(inp.files[0], container); });
+      if (prev) {
+        document.getElementById("excelCancelBtn").addEventListener("click", () => { state.excelPreview = null; renderAdminSettings(container); });
+        document.getElementById("excelApplyBtn").addEventListener("click", async () => {
+          if (isLiveServer()) {
+            const res = await apiPost("syncStaff", { rows: prev.rawRows, preview: false });
+            if (!res?.ok) { showToast(res?.error || "반영 실패"); return; }
+            if (res.bootstrap) applyServerBootstrap(res.bootstrap);
+          } else {
+            prev.added.forEach(p => state.store.staff.push({ id: "stf_" + Date.now() + Math.random(), ...p, status: "재직", pin: "", signedAt: null, records: {} }));
+            prev.updated.forEach(p => { const t = state.store.staff.find(s => (p.email && s.email === p.email) || s.name === p.name); if (t) { t.dept = p.dept; t.job = p.job; t.email = p.email || t.email; t.status = "재직"; } });
+            prev.left.forEach(p => { const t = state.store.staff.find(s => s.name === p.name); if (t) t.status = "전출"; });
+            saveStore(state.store);
+          }
+          state.excelPreview = null; refreshAllCards(); renderAdminDetail(); showToast("명단 반영 완료");
+        });
+      }
+
+      container.querySelectorAll(".reset-pin-btn").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const id = btn.dataset.id, name = btn.dataset.name;
+          if (isLiveServer()) {
+            const res = await apiPost("editStaff", { id, name, resetPin: true });
+            if (!res?.ok) { showToast(res?.error || "초기화 실패"); return; }
+          } else {
+            const t = state.store.staff.find(s => s.name === name);
+            if (t) t.pin = "";
+            saveStore(state.store);
+          }
+          showToast(`${name} PIN 초기화 완료`);
+        });
+      });
+
+      document.getElementById("saveStdBtn").addEventListener("click", async () => {
+        const enabledMap = {};
+        container.querySelectorAll(".std-toggle-cb").forEach(cb => {
+          enabledMap[cb.value] = cb.checked;
+          const std = ALL_STANDARDS.find(x => x.id === cb.value);
+          if (std) std.enabled = cb.checked;
+        });
+        if (isLiveServer()) {
+          const res = await apiPost("saveStandards", { enabledMap });
+          if (res?.bootstrap) applyServerBootstrap(res.bootstrap);
+        }
+        refreshAllCards(); showToast("이수 기준 저장 완료");
+      });
+
+      document.getElementById("addMgrBtn").addEventListener("click", () => {
+        state.store.managers.push({ email: "", name: "", role: "담당", items: "" });
+        renderAdminSettings(container);
+      });
+      container.querySelectorAll(".del-mgr-btn").forEach((btn, idx) => {
+        btn.addEventListener("click", () => { state.store.managers.splice(idx, 1); renderAdminSettings(container); });
+      });
+      document.getElementById("saveMgrBtn").addEventListener("click", async () => {
+        const list = Array.from(container.querySelectorAll(".mgr-row")).map(row => ({
+          email: row.querySelector(".mgr-email").value.trim(),
+          name: row.querySelector(".mgr-name").value.trim(),
+          role: row.querySelector(".mgr-role").value,
+          items: row.querySelector(".mgr-role").value === "관리자" ? "*" : ""
+        })).filter(m => m.email || m.name);
+        if (!list.some(m => m.role === "관리자")) { showToast("관리자는 최소 1명 필요합니다."); return; }
+        if (isLiveServer()) {
+          const res = await apiPost("saveManagers", { managers: list });
+          if (!res?.ok) { showToast(res?.error || "저장 실패"); return; }
+          if (res.bootstrap) applyServerBootstrap(res.bootstrap);
+        } else {
+          state.store.managers = list; saveStore(state.store);
+        }
+        showToast("담당자 설정 저장 완료");
+      });
+    }
+
+    async function parseStaffExcel(file, container) {
+      try {
+        const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
+        const colMap = { name: ["이름", "성명", "교원명", "직원명"], email: ["이메일", "메일", "구글", "계정", "email"], job: ["직종", "직위", "직명", "구분"], dept: ["부서", "소속", "업무", "과목", "학년"], hireDate: ["임용일", "신규임용일", "발령일"] };
+        let headerIdx = 0, bestScore = -1;
+        rows.slice(0, 10).forEach((r, idx) => {
+          const score = r.reduce((acc, cell) => acc + (Object.values(colMap).some(arr => arr.some(k => String(cell).trim().toLowerCase().includes(k))) ? 1 : 0), 0);
+          if (score > bestScore) { bestScore = score; headerIdx = idx; }
+        });
+        const headers = rows[headerIdx].map(c => String(c).trim().toLowerCase());
+        const findCol = (keys) => headers.findIndex(h => keys.some(k => h.includes(k)));
+        const idxName = findCol(colMap.name), idxEmail = findCol(colMap.email), idxJob = findCol(colMap.job), idxDept = findCol(colMap.dept), idxHire = findCol(colMap.hireDate);
+        if (idxName === -1) { showToast("성명 열을 찾지 못했습니다."); return; }
+
+        const parsed = [];
+        for (let i = headerIdx + 1; i < rows.length; i++) {
+          const r = rows[i], name = String(r[idxName] || "").trim();
+          if (!name) continue;
+          parsed.push({ name, email: idxEmail >= 0 ? String(r[idxEmail] || "").trim() : "", job: idxJob >= 0 ? String(r[idxJob] || "").trim() : "교사", dept: idxDept >= 0 ? String(r[idxDept] || "").trim() : "교무부", hireDate: idxHire >= 0 ? String(r[idxHire] || "").trim() : "" });
+        }
+        const existingActive = state.store.staff.filter(s => s.status !== "전출");
+        const added = [], updated = [];
+        parsed.forEach(p => { if (existingActive.some(s => (p.email && s.email === p.email) || s.name === p.name)) updated.push(p); else added.push(p); });
+        const left = existingActive.filter(s => !parsed.some(p => (p.email && s.email === p.email) || p.name === s.name));
+        state.excelPreview = { added, updated, left, rawRows: parsed };
+        renderAdminSettings(container);
+      } catch (err) { showToast("엑셀 읽기 오류"); }
+    }
+
+    /* =========================================================================
+       13. INIT
+       ========================================================================= */
+    async function initApp() {
+      updateConnectionBadges();
+      if (isLiveServer()) {
+        try {
+          const cfg = await apiPost("config");
+          if (cfg?.ok) {
+            if (cfg.googleClientId && !GOOGLE_CLIENT_ID) {
+              GOOGLE_CLIENT_ID = cfg.googleClientId;
+              updateConnectionBadges();
+            }
+            if (cfg.academicYear) { state.academicYear = cfg.academicYear; document.getElementById("academicYearLabel").textContent = `${cfg.academicYear}학년도`; }
+          }
+          if (getToken()) {
+            const boot = await apiPost("bootstrap");
+            if (boot?.ok) { applyServerBootstrap(boot); enterWorkspace(boot.user); return; }
+          }
+        } catch (ignore) {}
+      }
+      loginNameInput.focus();
+    }
+
+    window.addEventListener("load", initApp);
+  </script>
+</body>
+</html>
