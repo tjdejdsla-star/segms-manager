@@ -17,11 +17,15 @@
 
   <style>
     :root {
-      --bg-base: #DDE3EC;
-      --ink-900: #0F172A;
-      --ink-700: #334155;
-      --ink-500: #64748B;
-      --ink-400: #94A3B8;
+      --bg-base: #F2F2F2;
+      --ink-900: #141414;
+      --ink-700: #3A3A3A;
+      --ink-500: #6E6E6E;
+      --ink-400: #A3A3A3;
+      --surface: #FFFFFF;
+      --surface-2: #F7F7F7;
+      --line: #E4E4E4;
+      --line-strong: #D2D2D2;
 
       --glass-card: rgba(255, 255, 255, 0.72);
       --glass-pill: rgba(255, 255, 255, 0.62);
@@ -30,8 +34,8 @@
       --glass-inset: rgba(255, 255, 255, 0.48);
 
       --border-glass: rgba(255, 255, 255, 0.88);
-      --border-hairline: rgba(15, 23, 42, 0.08);
-      --border-control: rgba(15, 23, 42, 0.12);
+      --border-hairline: #ECECEC;
+      --border-control: #DADADA;
 
       --shadow-card:
         0 26px 56px -20px rgba(15, 23, 42, 0.16),
@@ -67,24 +71,6 @@
     input, textarea, select { user-select: text; -webkit-user-select: text; }
     .wrap-ko { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; min-width: 0; }
 
-    .ambient-bg {
-      position: fixed;
-      inset: -15%;
-      z-index: 0;
-      pointer-events: none;
-      background:
-        radial-gradient(circle at 22% 24%, rgba(248, 250, 252, 0.92) 0%, transparent 48%),
-        radial-gradient(circle at 78% 28%, rgba(203, 213, 225, 0.72) 0%, transparent 52%),
-        radial-gradient(circle at 52% 82%, rgba(226, 232, 240, 0.85) 0%, transparent 54%),
-        linear-gradient(145deg, #E6ECF4 0%, #D9E0EB 55%, #CFD8E5 100%);
-      animation: ambientDrift 22s ease-in-out infinite alternate;
-    }
-
-    @keyframes ambientDrift {
-      0%   { transform: translate3d(0, 0, 0) scale(1); }
-      50%  { transform: translate3d(-1.5%, 1.2%, 0) scale(1.03); }
-      100% { transform: translate3d(1.5%, -1%, 0) scale(1.01); }
-    }
 
     .tabular-nums { font-variant-numeric: tabular-nums; }
     .hairline { height: 1px; width: 100%; background: var(--border-hairline); flex-shrink: 0; }
@@ -389,7 +375,7 @@
       padding: 6px 22px 18px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      justify-content: flex-start;
       overflow: hidden;
       will-change: opacity, transform;
     }
@@ -719,10 +705,79 @@
     .btn-wait::after { content: ""; display: inline-block; width: 1.2em; text-align: left; animation: waitDots 1.2s steps(4) infinite; }
     @keyframes waitDots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
 
+
+    /* ===== 디자인 정리: 유리·그라데이션·겹그림자 대신 흰 면 + 1px 선 ===== */
+    html, body { background: var(--bg-base); overscroll-behavior: none; letter-spacing: -0.005em; }
+    .stack-card { background: var(--surface); border: 1px solid var(--line); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .stack-card.is-pill { background: var(--surface-2); box-shadow: none; }
+    .stack-card.is-pill:hover { background: var(--surface); }
+    .login-card { background: var(--surface); border-color: var(--line); border-radius: 18px; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .floating-pill { background: var(--surface); border-color: var(--line); box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .modal-backdrop { background: rgba(20, 20, 20, 0.28); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .detail-sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 24px 48px -28px rgba(0, 0, 0, 0.28); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    .glass-panel, .glass-notice { background: var(--surface-2); border-color: var(--line); }
+    .glass-input, .glass-select, .pin-box { background: var(--surface); border-color: var(--line-strong); }
+    .glass-input:focus, .glass-select:focus, .pin-box:focus { background: var(--surface); border-color: var(--ink-900); box-shadow: 0 0 0 3px rgba(20, 20, 20, 0.07); transform: none; }
+    .btn-glass, .btn-glass-sm, .detail-trigger, .mono-chip, .item-chip { background: var(--surface); border-color: var(--line-strong); }
+    .btn-glass:hover, .btn-glass-sm:hover, .detail-trigger:hover, .mono-chip:hover { background: var(--surface-2); border-color: var(--ink-400); }
+    .mono-chip.is-active, .item-chip.is-on { background: var(--ink-900); border-color: var(--ink-900); color: #FAFAFA; }
+    .btn-ink:hover, .btn-ink-sm:hover { background: #2E2E2E; }
+    .upload-surface { background: var(--surface-2); border: 1px dashed var(--line-strong); box-shadow: none; }
+    .upload-surface:hover, .upload-surface.is-dragover { background: var(--surface); border-color: var(--ink-900); box-shadow: none; }
+    .sig-inset { background: var(--surface-2); border-color: var(--line); }
+    .sig-baseline { background: var(--line-strong); }
+    .redact-stage { background: var(--surface-2); border-color: var(--line); }
+    #redactCanvas { box-shadow: 0 0 0 1px var(--line); }
+    #toast { background: var(--ink-900); backdrop-filter: none; -webkit-backdrop-filter: none; }
+    /* 탭은 밑줄 하나로 */
+    .filter-tab { border-radius: 0; padding: 6px 2px 8px; margin-bottom: -5px; }
+    .filter-tab:hover { background: transparent; }
+    .filter-tab.is-active { background: transparent; border-color: transparent; box-shadow: inset 0 -2px 0 var(--ink-900); }
+    /* 글자: 제목은 좁게, 작은 라벨은 살짝 넓게 */
+    .card-title { font-size: 15px; letter-spacing: -0.025em; }
+    .card-summary { letter-spacing: 0; }
+    .tabular-nums { letter-spacing: -0.01em; }
+    #detailTitle { letter-spacing: -0.025em; }
+
+    /* ===== 가로 스크롤: 표·탭만 옆으로 밀리고 화면은 안 흔들리게 ===== */
+    .x-scroll { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+    .x-scroll::-webkit-scrollbar { height: 6px; }
+    .x-scroll::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 9999px; }
+    .tab-strip { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; flex-wrap: nowrap; }
+    .tab-strip::-webkit-scrollbar { display: none; }
+    .detail-body { scrollbar-gutter: stable; overscroll-behavior: contain; overflow-x: hidden; }
+    .redact-right-scroll { scrollbar-gutter: stable; }
+    #flyLayer { overflow: hidden; }
+    .matrix-table th { background: var(--surface); position: sticky; top: 0; z-index: 1; }
+    .matrix-table th:first-child, .matrix-table td:first-child { background: var(--surface); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 1px 0 0 var(--border-hairline); }
+    .matrix-table th:first-child { z-index: 3; }
+
+    /* ===== 넓은 화면: 카드 키우고 왼쪽에 바로가기 목록 ===== */
+    #sideRail { display: none; }
+    @media (min-width: 1100px) and (min-height: 700px) {
+      #sideRail {
+        display: flex; flex-direction: column; gap: 2px;
+        position: fixed; left: clamp(24px, 4vw, 72px); top: 50%; transform: translateY(-50%);
+        z-index: 20; width: 188px;
+      }
+      .rail-item {
+        display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+        padding: 9px 12px; border-radius: 10px; border: 1px solid transparent; background: transparent;
+        font: inherit; text-align: left; cursor: pointer; color: var(--ink-500);
+        transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+      }
+      .rail-item:hover { color: var(--ink-900); background: rgba(255, 255, 255, 0.6); }
+      .rail-item.is-active { color: var(--ink-900); background: var(--surface); border-color: var(--line); }
+      .rail-title { font-size: 13.5px; font-weight: 600; letter-spacing: -0.02em; }
+      .rail-meta { font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--ink-500); white-space: nowrap; }
+      .is-wide .status-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 10px; }
+      .is-wide .status-grid .text-\[12px\] { font-size: 13px; }
+      .detail-sheet:not(.redact-sheet) { width: min(1040px, 86vw); }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
       #netBar::before { animation: none; left: 0; width: 100%; }
-      .ambient-bg { animation: none; }
     }
 
     @media print {
@@ -734,7 +789,6 @@
   </style>
 </head>
 <body>
-  <div class="ambient-bg" aria-hidden="true"></div>
 
   <!-- ================= LOGIN SCREEN ================= -->
   <div id="loginScreen">
@@ -814,6 +868,7 @@
       <button id="logoutBtn" type="button" class="btn-text !p-0">로그아웃</button>
     </header>
 
+    <nav id="sideRail" aria-label="바로가기"></nav>
     <main id="stage" class="stage-container" aria-live="polite"></main>
   </div>
 
@@ -1466,20 +1521,51 @@
       pool: new Map()
     };
 
+    const isWideLayout = () => window.innerWidth >= 1100 && window.innerHeight >= 700;
+
+    // 넓은 화면 왼쪽 바로가기: 누르면 그 카드로 이동
+    let railActiveId = null;
+    function renderSideRail() {
+      const rail = document.getElementById("sideRail");
+      if (!rail) return;
+      const tabs = getTabs();
+      rail.innerHTML = tabs.map(t => `<button type="button" class="rail-item" data-tab="${esc(t.id)}"><span class="rail-title">${esc(t.title)}</span><span class="rail-meta">${esc(t.summary)}</span></button>`).join("");
+      rail.querySelectorAll(".rail-item").forEach((btn, i) => btn.addEventListener("click", () => {
+        if (isModalOpen()) return;
+        const n = tabs.length, cur = engine.anchorIndex;
+        let step = mod(i - mod(cur, n), n);
+        if (step > n / 2) step -= n;
+        animateTo(cur + step);
+      }));
+      railActiveId = null;
+      updateSideRail();
+    }
+    function updateSideRail() {
+      const rail = document.getElementById("sideRail");
+      if (!rail || !rail.children.length) return;
+      const tabs = getTabs();
+      const id = tabs[mod(Math.round(engine.visualIndex), tabs.length)]?.id;
+      if (id === railActiveId) return;
+      railActiveId = id;
+      rail.querySelectorAll(".rail-item").forEach(b => { const on = b.dataset.tab === id; b.classList.toggle("is-active", on); b.setAttribute("aria-current", on ? "true" : "false"); });
+    }
+
     function getMetrics() {
-      const vw = window.innerWidth;
-      const activeW = Math.min(568, vw * 0.92);
-      return { activeW, activeH: 364, pillW: Math.round(activeW * 0.785), pillH: 52, farW: Math.round(activeW * 0.707), farH: 44, gap: 12 };
+      const vw = window.innerWidth, vh = window.innerHeight;
+      const wide = isWideLayout();
+      const activeW = wide ? Math.min(760, Math.round(vw * 0.5)) : Math.min(568, vw * 0.92);
+      const activeH = wide ? Math.min(460, Math.round(vh * 0.5)) : 364;
+      return { activeW, activeH, pillW: Math.round(activeW * 0.785), pillH: 52, farW: Math.round(activeW * 0.707), farH: 44, gap: 12 };
     }
 
     function cardGeometryAt(p, m) {
       const absP = Math.abs(p);
       if (absP <= 1) {
         const t = smoothstep(absP);
-        return { w: lerp(m.activeW, m.pillW, t), h: lerp(m.activeH, m.pillH, t), r: lerp(28, 26, t), opacity: lerp(1, 0.92, t), bodyOpacity: clamp(1 - absP / 0.55, 0, 1), bodyY: lerp(0, 8, clamp(absP / 0.55, 0, 1)), detailOpacity: clamp(1 - absP / 0.25, 0, 1), z: absP < 0.5 ? 10 : 5 };
+        return { w: lerp(m.activeW, m.pillW, t), h: lerp(m.activeH, m.pillH, t), r: lerp(18, 16, t), opacity: lerp(1, 0.92, t), bodyOpacity: clamp(1 - absP / 0.55, 0, 1), bodyY: lerp(0, 8, clamp(absP / 0.55, 0, 1)), detailOpacity: clamp(1 - absP / 0.25, 0, 1), z: absP < 0.5 ? 10 : 5 };
       }
       const t = smoothstep(clamp(absP - 1, 0, 1));
-      return { w: lerp(m.pillW, m.farW, t), h: lerp(m.pillH, m.farH, t), r: lerp(26, 22, t), opacity: lerp(0.92, 0, t), bodyOpacity: 0, bodyY: 8, detailOpacity: 0, z: 1 };
+      return { w: lerp(m.pillW, m.farW, t), h: lerp(m.pillH, m.farH, t), r: lerp(16, 14, t), opacity: lerp(0.92, 0, t), bodyOpacity: 0, bodyY: 8, detailOpacity: 0, z: 1 };
     }
 
     function syncPool() {
@@ -1493,7 +1579,9 @@
       if (!state.user) return;
       if (!force && Math.abs(engine.visualIndex - engine.lastRendered) < 0.00015) return;
       engine.lastRendered = engine.visualIndex;
+      stageEl.classList.toggle("is-wide", isWideLayout());
       syncPool();
+      updateSideRail();
       const m = getMetrics(), v = engine.visualIndex, base = Math.floor(v), frac = v - base;
       const indices = [base - 2, base - 1, base, base + 1, base + 2, base + 3];
       const geoms = new Map();
@@ -1543,6 +1631,7 @@
       engine.lastRendered = -999;
       engine.isScrubbing = false;
       layoutFrame(true);
+      renderSideRail();
       initSignatureCanvases();
     }
 
@@ -1556,6 +1645,7 @@
         el.querySelector(".card-body").innerHTML = renderCardBody(tab.id);
         bindCardBodyEvents(el, tab.id);
       }
+      renderSideRail();
       initSignatureCanvases();
     }
 
@@ -1610,6 +1700,8 @@
     window.addEventListener("wheel", (e) => {
       if (!state.user || isModalOpen()) return;
       e.preventDefault();
+      // 옆으로 미는 트랙패드 동작은 카드를 넘기지 않는다
+      if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
 
       // Normalize delta across mouse wheel (line/page) & trackpad (pixel)
       let dy = e.deltaY;
@@ -1645,17 +1737,21 @@
       }, 85);
     }, { passive: false });
 
-    let dragActive = false, dragStartY = 0;
+    let dragActive = false, dragStartY = 0, dragStartX = 0, dragAxis = null;
     const isInteractive = (t) => Boolean(t.closest("button, input, select, textarea, canvas, .upload-surface"));
-    function startDrag(y, target) {
+    function startDrag(y, target, startX = 0) {
       if (!state.user || isModalOpen() || isInteractive(target)) return;
       dragActive = true;
       dragStartY = y;
+      dragStartX = startX;
+      dragAxis = null;
       engine.isScrubbing = true;
     }
-    function moveDrag(y, e) {
+    function moveDrag(y, e, x) {
       if (!dragActive) return;
       const dy = dragStartY - y;
+      if (!dragAxis && x != null && (Math.abs(dy) > 6 || Math.abs(x - dragStartX) > 6)) dragAxis = Math.abs(x - dragStartX) > Math.abs(dy) ? "x" : "y";
+      if (dragAxis === "x") { if (e?.cancelable) e.preventDefault(); return; }
       if (Math.abs(dy) > 2) {
         if (e?.cancelable) e.preventDefault();
         engine.targetIndex = clamp(engine.anchorIndex + dy / 220, engine.anchorIndex - 1, engine.anchorIndex + 1);
@@ -1669,11 +1765,11 @@
       else animateTo(engine.anchorIndex);
     }
 
-    window.addEventListener("touchstart", (e) => { if (e.touches.length === 1) startDrag(e.touches[0].clientY, e.target); }, { passive: true });
-    window.addEventListener("touchmove", (e) => { if (e.touches.length === 1) moveDrag(e.touches[0].clientY, e); }, { passive: false });
+    window.addEventListener("touchstart", (e) => { if (e.touches.length === 1) startDrag(e.touches[0].clientY, e.target, e.touches[0].clientX); }, { passive: true });
+    window.addEventListener("touchmove", (e) => { if (e.touches.length === 1) moveDrag(e.touches[0].clientY, e, e.touches[0].clientX); }, { passive: false });
     window.addEventListener("touchend", endDrag, { passive: true });
-    window.addEventListener("mousedown", (e) => { if (e.button === 0) startDrag(e.clientY, e.target); });
-    window.addEventListener("mousemove", (e) => { if (dragActive) moveDrag(e.clientY, e); });
+    window.addEventListener("mousedown", (e) => { if (e.button === 0) startDrag(e.clientY, e.target, e.clientX); });
+    window.addEventListener("mousemove", (e) => { if (dragActive) moveDrag(e.clientY, e, e.clientX); });
     window.addEventListener("mouseup", endDrag);
 
     window.addEventListener("keydown", (e) => {
@@ -1684,7 +1780,13 @@
       if (e.key === "ArrowDown") { e.preventDefault(); animateTo(engine.anchorIndex + 1); }
       else if (e.key === "ArrowUp") { e.preventDefault(); animateTo(engine.anchorIndex - 1); }
     });
-    window.addEventListener("resize", () => { if (!state.user) return; layoutFrame(true); initSignatureCanvases(); });
+    let lastWide = isWideLayout();
+    window.addEventListener("resize", () => {
+      if (!state.user) return;
+      const w = isWideLayout();
+      if (w !== lastWide) { lastWide = w; refreshAllCards(); }
+      layoutFrame(true); initSignatureCanvases();
+    });
 
     window.addEventListener("paste", (e) => {
       if (!state.user || isModalOpen()) return;
@@ -1744,7 +1846,7 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-3 gap-x-3 gap-y-[7px] pt-2.5">
+        <div class="status-grid grid grid-cols-3 gap-x-3 gap-y-[7px] pt-2.5">
           ${m.items.map(item => {
             const done = Boolean(m.records[item.id]?.completed);
             const half = !done && m.records[item.id]?.partial;
@@ -1807,7 +1909,7 @@
     function renderAdminBody() {
       const am = getAdminMetrics();
       const items = getMandatoryItems();
-      const previewStaff = am.activeStaff.slice(0, 5);
+      const previewStaff = am.activeStaff.slice(0, isWideLayout() ? 8 : 5);
       return `
         <div class="grid grid-cols-3 pb-2.5 border-b" style="border-color: var(--border-hairline);">
           <div>
@@ -2640,7 +2742,7 @@
       ];
       detailBody.innerHTML = `
         <div class="space-y-4">
-          <div class="flex items-center gap-5 border-b pb-1" style="border-color: var(--border-hairline);">
+          <div class="tab-strip flex items-center gap-5 border-b pb-1" style="border-color: var(--border-hairline);">
             ${subTabs.map(t => `<button type="button" class="filter-tab st-sub-btn ${state.statusSubTab === t.id ? "is-active" : ""}" data-sub="${t.id}">${t.label}</button>`).join("")}
           </div>
           <div id="statusSubContent"></div>
@@ -2900,7 +3002,7 @@
 
       detailBody.innerHTML = `
         <div class="space-y-4">
-          <div class="flex items-center gap-5 overflow-x-auto pb-1 border-b no-print" style="border-color: var(--border-hairline);">
+          <div class="tab-strip flex items-center gap-5 pb-1 border-b no-print" style="border-color: var(--border-hairline);">
             ${subTabs.map(st => `<button type="button" class="filter-tab admin-sub-btn ${state.adminSubTab === st.id ? "is-active" : ""}" data-sub="${st.id}">${st.label}</button>`).join("")}
           </div>
           <div id="adminSubContent"></div>
@@ -2943,7 +3045,7 @@
             </div>
           </div>
 
-          <div class="overflow-x-auto">
+          <div class="x-scroll">
             <table class="matrix-table">
               <thead><tr><th>성명</th>${items.map(m => `<th title="${esc(m.full)}">${esc(m.label)}</th>`).join("")}</tr></thead>
               <tbody>
@@ -3140,7 +3242,7 @@
               <select id="batchItemSel" class="glass-select">${items.map(m => `<option value="${esc(m.id)}">${esc(m.full)} (${esc(m.cycle)})</option>`).join("")}</select>
               <input id="batchDateInp" type="text" class="glass-input tabular-nums" value="${formatToday()}" />
             </div>
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-[140px] overflow-y-auto p-2 rounded-xl border" style="border-color: var(--border-hairline); background: rgba(255,255,255,0.4);">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 max-h-[140px] overflow-y-auto p-2 rounded-xl border" style="border-color: var(--border-hairline); background: var(--surface-2);">
               ${activeStaff.map(s => `<label class="inline-flex items-center gap-2 text-[12px] cursor-pointer"><input type="checkbox" class="batch-staff-cb" value="${esc(s.name)}" data-id="${esc(s.id || "")}" checked /><span>${esc(s.name)}</span></label>`).join("")}
             </div>
             <div class="flex items-center justify-between">
@@ -3208,12 +3310,12 @@
                 <p class="text-[13.5px] font-semibold" style="color: var(--ink-900);">${esc(sheetData.session.title)} 서명부 (${sheetData.signed.length}명)</p>
                 <button type="button" class="btn-glass-sm no-print" onclick="window.print()">인쇄</button>
               </div>
-              <table class="matrix-table">
+              <div class="x-scroll"><table class="matrix-table">
                 <thead><tr><th>성명</th><th>부서</th><th>서명시각</th><th>서명</th></tr></thead>
                 <tbody>
                   ${sheetData.signed.map(x => `<tr><td>${esc(x.name)}</td><td>${esc(x.dept || "")}</td><td class="tabular-nums">${esc(x.signedAt || "")}</td><td>${x.signDataUrl ? `<img src="${x.signDataUrl}" class="h-7 mx-auto" />` : "완료"}</td></tr>`).join("") || `<tr><td colspan="4" style="color: var(--ink-400);">서명자 없음</td></tr>`}
                 </tbody>
-              </table>
+              </table></div>
               <p class="text-[11.5px]" style="color: var(--ink-500);">미서명 (${sheetData.unsigned.length}명): ${esc(sheetData.unsigned.map(u => u.name).join(", ") || "없음")}</p>
             </div>
           `;
@@ -3532,7 +3634,7 @@
       const g = mk("g");
       const shadow = mk("ellipse", { cx: "0", cy: "96", rx: "46", ry: "7", fill: "rgba(15,23,42,0.10)" });
       const leftW = mk("polygon", { fill: "#FFFFFF", stroke: "rgba(15,23,42,0.38)", "stroke-width": "1.2", "stroke-linejoin": "round" });
-      const rightW = mk("polygon", { fill: "#E9EEF5", stroke: "rgba(15,23,42,0.38)", "stroke-width": "1.2", "stroke-linejoin": "round" });
+      const rightW = mk("polygon", { fill: "#EDEDED", stroke: "rgba(15,23,42,0.38)", "stroke-width": "1.2", "stroke-linejoin": "round" });
       const fold = mk("line", { x1: "0", y1: "-80", x2: "0", y2: "50", stroke: "rgba(15,23,42,0.45)", "stroke-width": "1.2", "stroke-linecap": "round", opacity: "0" });
       const img = mk("image", { x: "-53", y: "-75", width: "106", height: "150", preserveAspectRatio: "xMidYMid slice" });
       if (thumbUrl) img.setAttribute("href", thumbUrl);
