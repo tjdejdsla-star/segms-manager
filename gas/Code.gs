@@ -453,7 +453,15 @@ function buildBootstrapPayload(ss, auth) {
     credits.forEach(c => {
       if (!isSamePerson(c, pEmail, pName)) return;
       const std = stdMap[c['항목ID']];
-      if (!std || !isCreditValidForCurrentPeriod(c, std, ay)) return;
+      if (!std) return;
+      if (!isCreditValidForCurrentPeriod(c, std, ay)) {
+        // 학기별 항목은 같은 학년도의 다른 학기 이수를 '절반'으로 보여 준다
+        const d = creditDate(c);
+        if (std.cycle === '학기별' && d && academicYearOf(d) === ay && !recMap[c['항목ID']]) {
+          recMap[c['항목ID']] = { completed: false, partial: true, partLabel: semesterOf(d) + '학기', date: String(c['이수일'] || '') };
+        }
+        return;
+      }
       recMap[c['항목ID']] = {
         completed: true,
         date: String(c['이수일'] || ''),
@@ -470,9 +478,23 @@ function buildBootstrapPayload(ss, auth) {
   const myEmail = normEmail(me['이메일']);
   const myName = String(me['성명']).trim();
 
-  const mySubmissions = readObjects(ss, SHEETS.SUBMISSIONS)
+  const allSubsRows = readObjects(ss, SHEETS.SUBMISSIONS);
+  const myCredits = credits.filter(c => isSamePerson(c, myEmail, myName));
+  // 제출한 이수증이 항목마다 이번 현황에 들어갔는지, 안 들어갔다면 왜인지
+  function countedFor(r) {
+    return String(r['매칭항목'] || '').split(',').filter(Boolean).map(id => {
+      const std = stdMap[id];
+      if (!std) return { id: id, ok: false, note: '지금 쓰지 않는 항목이에요' };
+      const c = myCredits.find(x => String(x['제출ID']) === String(r['제출ID']) && String(x['항목ID']) === id);
+      if (!c) return { id: id, ok: false, note: '나중에 낸 이수증으로 바뀌었어요' };
+      const note = creditNotCountedReason(c, std, ay);
+      return { id: id, ok: !note, note: note };
+    });
+  }
+  const mySubmissions = allSubsRows
     .filter(r => isSamePerson(r, myEmail, myName))
     .map(r => ({
+      counted: countedFor(r),
       id: r['제출ID'],
       submittedAt: r['제출시각'],
       courseName: r['과정명'],
@@ -529,7 +551,7 @@ function buildBootstrapPayload(ss, auth) {
       records: buildRecordsFor(s)
     }));
 
-    const allSubs = readObjects(ss, SHEETS.SUBMISSIONS);
+    const allSubs = allSubsRows;
     pendingPayload = readObjects(ss, SHEETS.PENDING).map(p => {
       const subIds = String(p['제출ID목록'] || '').split(',').filter(Boolean);
       const firstSub = allSubs.find(s => subIds.indexOf(s['제출ID']) !== -1);
@@ -566,27 +588,91 @@ function buildBootstrapPayload(ss, auth) {
   };
 }
 
+// 이수일 하나가 어느 학년도·학기에 속하는지
+function creditDate(row) { return parseDateSafe(String(row['이수일'] || '').replace(/\./g, '-')); }
+function academicYearOf(d) { return (d.getMonth() + 1) >= 3 ? d.getFullYear() : d.getFullYear() - 1; }
+function semesterOf(d) { const m = d.getMonth() + 1; return (m >= 3 && m <= 8) ? 1 : 2; }
+
+// 같은 기간 안에서는 새 이수증이 옛것을 바꾸고, 기간이 다르면(1학기·2학기 등) 따로 남긴다
+function creditPeriodKey(std, d, fallbackAy) {
+  if (!d) return 'AY' + fallbackAy;
+  const ay = academicYearOf(d);
+  if (!std) return 'AY' + ay;
+  const years = Math.max(1, Number(std.years || 1));
+  if (std.cycle === '3년 누적' || years > 1) return 'AY' + ay;
+  if (std.cycle === '학기별') return 'AY' + ay + '-S' + semesterOf(d);
+  if (std.cycle === '반기별') return 'Y' + d.getFullYear() + '-H' + (d.getMonth() < 6 ? 1 : 2);
+  if (std.basis === '연도') return 'Y' + d.getFullYear();
+  return 'AY' + ay;
+}
+
 function isCreditValidForCurrentPeriod(creditRow, std, currentAy) {
-  const d0 = parseDateSafe(String(creditRow['이수일'] || '').replace(/\./g, '-'));
+  return !creditNotCountedReason(creditRow, std, currentAy);
+}
+
+// 이번 현황에 들어가지 않는 이유 (들어가면 빈 문자열)
+function creditNotCountedReason(creditRow, std, currentAy) {
+  const d = creditDate(creditRow);
   // 이수일이 있으면 그 날짜로 학년도를 계산한다 (지난 학년도 이수증을 올해 제출해도 올해로 세지 않게)
-  const recAy = d0 ? ((d0.getMonth() + 1) >= 3 ? d0.getFullYear() : d0.getFullYear() - 1) : Number(creditRow['학년도'] || 0);
+  const recAy = d ? academicYearOf(d) : Number(creditRow['학년도'] || 0);
   const years = Math.max(1, Number(std.years || 1));
   if (std.cycle === '3년 누적' || years > 1) {
-    return recAy >= (currentAy - (years - 1)) && recAy <= currentAy;
+    return (recAy >= (currentAy - (years - 1)) && recAy <= currentAy) ? '' : recAy + '학년도 이수라 기간이 지났어요';
   }
-  const d = parseDateSafe(String(creditRow['이수일'] || '').replace(/\./g, '-'));
-  if (!d) return recAy === currentAy;
+  if (!d) return recAy === currentAy ? '' : recAy + '학년도 이수로 셈해요';
   const now = new Date();
   if (std.cycle === '학기별') {
-    const nowSem = (now.getMonth() + 1 >= 3 && now.getMonth() + 1 <= 8) ? 1 : 2;
-    const recSem = (d.getMonth() + 1 >= 3 && d.getMonth() + 1 <= 8) ? 1 : 2;
-    return recAy === currentAy && recSem === nowSem;
+    if (recAy !== currentAy) return recAy + '학년도 이수로 셈해요';
+    const nowSem = semesterOf(now), recSem = semesterOf(d);
+    return recSem === nowSem ? '' : recSem + '학기 이수라 ' + nowSem + '학기에 한 번 더 들어야 해요';
   }
   if (std.cycle === '반기별') {
-    return d.getFullYear() === now.getFullYear() && ((d.getMonth() < 6 ? 1 : 2) === (now.getMonth() < 6 ? 1 : 2));
+    const h = d.getMonth() < 6 ? 1 : 2, nh = now.getMonth() < 6 ? 1 : 2;
+    if (d.getFullYear() === now.getFullYear() && h === nh) return '';
+    return d.getFullYear() + '년 ' + (h === 1 ? '상반기' : '하반기') + ' 이수로 셈해요';
   }
-  if (std.basis === '연도') return d.getFullYear() === now.getFullYear();
-  return recAy === currentAy;
+  if (std.basis === '연도') return d.getFullYear() === now.getFullYear() ? '' : d.getFullYear() + '년 이수로 셈해요';
+  return recAy === currentAy ? '' : recAy + '학년도 이수로 셈해요';
+}
+
+// 이수 기준 항목을 한 번만 읽어 둔다 (요청 하나 안에서)
+let STD_MAP_CACHE = null;
+function getStandardMap(ss) {
+  if (STD_MAP_CACHE) return STD_MAP_CACHE;
+  const map = {};
+  readObjects(ss, SHEETS.STANDARDS).forEach(s => {
+    map[s['항목ID']] = { id: s['항목ID'], cycle: s['주기'], basis: s['기준구분'] || '학년도', years: Number(s['누적년수'] || 1) };
+  });
+  STD_MAP_CACHE = map;
+  return map;
+}
+
+// 현황 시트(현황·미제출자)는 1분 뒤 한 번에 다시 만든다. 제출할 때마다 시트를 통째로 다시 쓰면 응답이 느려서.
+function scheduleStatusRebuild() {
+  const props = PropertiesService.getScriptProperties();
+  props.setProperty('statusDirty', String(Date.now()));
+  const pendingAt = Number(props.getProperty('statusTriggerAt') || 0);
+  if (pendingAt && Date.now() - pendingAt < 10 * 60 * 1000) return;
+  try {
+    ScriptApp.newTrigger('runDeferredStatusRebuild').timeBased().after(60 * 1000).create();
+    props.setProperty('statusTriggerAt', String(Date.now()));
+  } catch (err) {
+    rebuildStatusSheets();
+    props.deleteProperty('statusDirty');
+  }
+}
+
+function runDeferredStatusRebuild() {
+  const props = PropertiesService.getScriptProperties();
+  ScriptApp.getProjectTriggers().forEach(t => {
+    if (t.getHandlerFunction() === 'runDeferredStatusRebuild') ScriptApp.deleteTrigger(t);
+  });
+  props.deleteProperty('statusTriggerAt');
+  if (!props.getProperty('statusDirty')) return;
+  props.deleteProperty('statusDirty');
+  const lock = LockService.getScriptLock();
+  try { lock.waitLock(30000); } catch (err) { scheduleStatusRebuild(); return; }
+  try { rebuildStatusSheets(); } finally { lock.releaseLock(); }
 }
 
 // ============================================================================
@@ -658,8 +744,11 @@ function handleSubmitCert(ss, auth, req) {
   const rootFolder = getOrCreateRootFolder(ay, cfg['루트폴더ID']);
   const normKey = normalizeCourseKey(courseName);
 
-  const dictMatch = matchCourseInSheet(ss, normKey);
-  const finalItems = dictMatch.length ? dictMatch : requestedItems;
+  // 화면에서 고른(또는 자동으로 찾은) 항목을 그대로 쓴다. 비어 있을 때만 과정사전으로 찾는다.
+  // (예전에는 사전에 걸리면 화면에서 고른 항목을 버려서, 학교폭력처럼 키워드로 찾은 항목이 빠졌다)
+  const stdMapAll = getStandardMap(ss);
+  const pickedItems = requestedItems.filter((id, i, arr) => stdMapAll[id] && arr.indexOf(id) === i);
+  const finalItems = pickedItems.length ? pickedItems : matchCourseInSheet(ss, normKey).filter(id => stdMapAll[id]);
 
   const deptSafe = sanitizeFileName(auth.person['부서'] || '미지정');
   const nameSafe = sanitizeFileName(auth.person['성명']);
@@ -724,7 +813,7 @@ function handleSubmitCert(ss, auth, req) {
     registerPendingCourse(ss, courseName, normKey, subId, auth.person['성명'], nowStr);
   }
 
-  rebuildStatusSheets();
+  scheduleStatusRebuild();
   appendLog(ss, auth.person['이메일'] || auth.person['성명'], '이수증제출', courseName + ' (' + status + ')');
   return { ok: true, submissionId: subId, status: status, matchedItems: finalItems, bootstrap: buildBootstrapPayload(ss, auth) };
 }
@@ -752,7 +841,7 @@ function handleDeleteSubmission(ss, auth, req) {
 
   subSh.deleteRow(target._row);
   removeFromPending(ss, subId, String(target['성명'] || ''));
-  rebuildStatusSheets();
+  scheduleStatusRebuild();
   appendLog(ss, auth.person['이메일'] || auth.person['성명'], '제출삭제', target['과정명']);
   return { ok: true, bootstrap: buildBootstrapPayload(ss, auth) };
 }
@@ -782,10 +871,13 @@ function handleViewFile(ss, auth, req) {
 function upsertCreditWithReplacement(ss, info) {
   const sh = ss.getSheetByName(SHEETS.CREDITS);
   const pEmail = normEmail(info.email);
+  const std = getStandardMap(ss)[String(info.itemId)];
+  const newKey = creditPeriodKey(std, creditDate({ '이수일': info.date }), info.ay);
+  // 같은 사람·같은 항목·같은 기간(학기별이면 같은 학기)일 때만 바꾼다
   const existing = readObjects(ss, SHEETS.CREDITS).find(r =>
-    Number(r['학년도']) === Number(info.ay) &&
     String(r['항목ID']) === String(info.itemId) &&
-    isSamePerson(r, pEmail, String(info.name).trim())
+    isSamePerson(r, pEmail, String(info.name).trim()) &&
+    creditPeriodKey(std, creditDate(r), Number(r['학년도'] || 0)) === newKey
   );
 
   if (existing) {
@@ -901,7 +993,7 @@ function handleSignInhouse(ss, auth, req) {
     });
   });
 
-  rebuildStatusSheets();
+  scheduleStatusRebuild();
   appendLog(ss, auth.person['이메일'] || myName, '교내연수서명', sess['연수명']);
   return { ok: true, signedAt: stamp, bootstrap: buildBootstrapPayload(ss, auth) };
 }
@@ -1012,7 +1104,7 @@ function handleSyncStaff(ss, auth, req) {
   });
 
   if (!req.preview) {
-    rebuildStatusSheets();
+    scheduleStatusRebuild();
     appendLog(ss, auth.person['성명'], '명단반영', '신규 ' + added.length + ', 변경 ' + updated.length + ', 전출 ' + left.length);
   }
   return { ok: true, preview: Boolean(req.preview), added: added, updated: updated, left: left, bootstrap: req.preview ? null : buildBootstrapPayload(ss, auth) };
@@ -1038,7 +1130,7 @@ function handleEditStaff(ss, auth, req) {
   if (req.resetPin) { target['PIN해시'] = ''; target['PIN실패'] = 0; target['잠금시각'] = ''; }
 
   updateRowByIndex(sh, SHEETS.STAFF, target._row, target);
-  rebuildStatusSheets();
+  scheduleStatusRebuild();
   appendLog(ss, auth.person['성명'], '교직원수정', target['성명'] + (req.resetPin ? ' (PIN 초기화)' : ''));
   return { ok: true, bootstrap: buildBootstrapPayload(ss, auth) };
 }
@@ -1069,7 +1161,8 @@ function handleSaveStandards(ss, auth, req) {
       updateRowByIndex(sh, SHEETS.STANDARDS, s._row, s);
     }
   });
-  rebuildStatusSheets();
+  STD_MAP_CACHE = null;
+  scheduleStatusRebuild();
   appendLog(ss, auth.person['성명'], '기준저장', '이수기준 사용 여부 갱신');
   return { ok: true, bootstrap: buildBootstrapPayload(ss, auth) };
 }
@@ -1102,7 +1195,7 @@ function handleBatchInhouse(ss, auth, req) {
     count++;
   });
 
-  rebuildStatusSheets();
+  scheduleStatusRebuild();
   appendLog(ss, auth.person['성명'], '자체연수등록', itemId + ' · ' + count + '명');
   return { ok: true, count: count, bootstrap: buildBootstrapPayload(ss, auth) };
 }
@@ -1152,7 +1245,7 @@ function handleResolvePending(ss, auth, req) {
   });
 
   pendingSh.deleteRow(target._row);
-  rebuildStatusSheets();
+  scheduleStatusRebuild();
   appendLog(ss, auth.person['성명'], '미분류연결', target['과정명'] + ' -> ' + itemIds.join(','));
   return { ok: true, updatedCount: matchedSubs.length, bootstrap: buildBootstrapPayload(ss, auth) };
 }
