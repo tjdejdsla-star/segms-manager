@@ -775,6 +775,86 @@
       .detail-sheet:not(.redact-sheet) { width: min(1040px, 86vw); }
     }
 
+
+    /* ===== 카드 컨셉: 크림 바탕 + 색 카드 + 큰 숫자 + 움직이는 선화 ===== */
+    :root {
+      --bg-base: #F3ECE2;
+      --ink-900: #1B1A18;
+      --ink-700: #3B3833;
+      --ink-500: #6F6A62;
+      --ink-400: #A39D93;
+      --card-white: #FFFFFF;
+      --card-orange: #EF7B47;
+      --card-pink: #F1BCCD;
+      --card-sage: #D3E0CB;
+    }
+    html, body { background: var(--bg-base); }
+    .stack-card { --card-bg: var(--card-white); background: var(--card-bg); border: none; box-shadow: 0 22px 44px -30px rgba(70, 48, 24, 0.38), 0 2px 6px -3px rgba(70, 48, 24, 0.10); }
+    .stack-card.is-pill, .stack-card.is-pill:hover { background: var(--card-bg); box-shadow: 0 10px 22px -18px rgba(70, 48, 24, 0.40); }
+    .stack-card[data-tab-id="status"] { --card-bg: var(--card-white); }
+    .stack-card[data-tab-id="submit"] { --card-bg: var(--card-orange); }
+    .stack-card[data-tab-id="sign"]   { --card-bg: var(--card-pink); }
+    .stack-card[data-tab-id="admin"]  { --card-bg: var(--card-sage); }
+    .card-header { padding: 0 24px; }
+    .card-title { font-size: 17px; font-weight: 700; letter-spacing: -0.035em; color: var(--ink-900); }
+    .stack-card:not(.is-pill) .card-title { font-size: 19px; }
+    .card-summary { font-weight: 600; color: var(--ink-700); }
+    .stack-card:not(.is-pill) .card-summary { display: none; }
+    .card-body { padding: 0 24px 20px; }
+    /* 색 카드 안쪽 면은 반투명 흰색 */
+    .stack-card .upload-surface, .stack-card .sig-inset { background: rgba(255, 255, 255, 0.5); border-color: rgba(27, 26, 24, 0.22); }
+    .stack-card[data-tab-id="status"] .upload-surface, .stack-card[data-tab-id="status"] .sig-inset { background: #F8F4EE; }
+    .stack-card .upload-surface:hover, .stack-card .upload-surface.is-dragover { background: rgba(255, 255, 255, 0.78); border-color: var(--ink-900); }
+    .stack-card .detail-trigger, .stack-card .glass-select, .stack-card .glass-input { background: rgba(255, 255, 255, 0.72); border-color: rgba(27, 26, 24, 0.18); }
+    .stack-card .detail-trigger:hover { background: #FFFFFF; border-color: var(--ink-900); }
+    .stack-card [style*="border-color: var(--border-hairline)"] { border-color: rgba(27, 26, 24, 0.12) !important; }
+
+    /* 카드 위쪽: 선화 + 큰 숫자 */
+    .card-hero { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 2px 0 12px; flex-shrink: 0; }
+    .card-hero .illo { height: 84px; width: auto; color: var(--ink-900); flex-shrink: 0; }
+    .hero-num { text-align: right; line-height: 1; }
+    .hero-num b { display: block; font-size: 46px; font-weight: 500; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; color: var(--ink-900); }
+    .hero-num span { display: block; margin-top: 6px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; color: var(--ink-700); white-space: nowrap; }
+    .is-wide .card-hero .illo { height: 104px; }
+    .is-wide .hero-num b { font-size: 58px; }
+    @media (max-width: 420px) { .card-hero .illo { height: 70px; } .hero-num b { font-size: 40px; } }
+
+    /* 움직이는 선화: 같은 그림 3장을 번갈아 보여 선이 살짝 떨리게 */
+    .illo { display: block; overflow: visible; }
+    .illo .f { fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; animation: boil 450ms steps(1, end) infinite; }
+    .illo .f1 { animation-delay: -150ms; }
+    .illo .f2 { animation-delay: -300ms; }
+    .illo .k { fill: currentColor; stroke: none; }
+    .illo .bg { fill: var(--card-bg, #FFFFFF); }
+    @keyframes boil { 0% { opacity: 1; } 33.333% { opacity: 0; } 100% { opacity: 0; } }
+    .stack-card.is-pill .illo .f { animation-play-state: paused; }
+
+    /* 왼쪽 바로가기: 카드 색 점 */
+    .rail-item { align-items: center; }
+    .rail-swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; box-shadow: inset 0 0 0 1px rgba(27, 26, 24, 0.18); }
+    .rail-title { flex: 1; }
+    @media (min-width: 1100px) and (min-height: 700px) {
+      .rail-item:hover { background: rgba(255, 255, 255, 0.55); }
+      .rail-item.is-active { background: #FFFFFF; border-color: transparent; box-shadow: 0 6px 16px -12px rgba(70, 48, 24, 0.5); }
+    }
+
+    /* 로그인·자세히 화면 */
+    .login-card { border: none; border-radius: 22px; box-shadow: 0 26px 50px -32px rgba(70, 48, 24, 0.45); }
+    .login-illo { height: 92px; width: auto; color: var(--ink-900); margin: 2px 0 14px; }
+    .login-title { font-size: 26px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.15; color: var(--ink-900); margin-bottom: 18px; }
+    .floating-pill { border-color: transparent; box-shadow: 0 6px 16px -12px rgba(70, 48, 24, 0.45); }
+    .detail-sheet { border: none; border-radius: 22px; }
+    #detailIllo .illo { height: 40px; width: auto; color: var(--ink-900); }
+    #detailTitle { font-size: 19px !important; font-weight: 700 !important; letter-spacing: -0.035em; }
+    .guide-hero { display: flex; align-items: center; gap: 16px; padding: 4px 2px 14px; }
+    .guide-hero .illo { height: 72px; width: auto; color: var(--ink-900); flex-shrink: 0; }
+    .modal-backdrop { background: rgba(43, 32, 20, 0.30); }
+
+    @media (prefers-reduced-motion: reduce) {
+      .illo .f { animation: none !important; opacity: 1 !important; }
+      .illo .f1, .illo .f2 { display: none; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
       #netBar::before { animation: none; left: 0; width: 100%; }
@@ -791,6 +871,14 @@
 <body>
 
   <!-- ================= LOGIN SCREEN ================= -->
+
+  <svg width="0" height="0" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="boil0" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="3" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+      <filter id="boil1" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="11" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+      <filter id="boil2" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="29" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+    </defs>
+  </svg>
   <div id="loginScreen">
     <div class="login-card">
       <div class="flex items-center justify-between mb-5">
@@ -804,6 +892,9 @@
           <span id="loginConnText">로컬 데모</span>
         </span>
       </div>
+
+      <div id="loginIllo" aria-hidden="true"></div>
+      <h1 class="login-title">이수증, 한 곳에서<br>내고 확인해요.</h1>
 
       <div id="googleLoginWrap" class="hidden">
         <button type="button" id="googleLoginBtn" class="btn-glass w-full mb-4">학교 구글 계정 로그인</button>
@@ -876,7 +967,8 @@
   <div id="detailBackdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-hidden="true">
     <div class="detail-sheet" id="detailSheet">
       <div class="detail-header no-print">
-        <div class="flex items-baseline gap-3">
+        <div class="flex items-center gap-3">
+          <span id="detailIllo" aria-hidden="true"></span>
           <h2 id="detailTitle" class="text-[15.5px] font-semibold tracking-tight" style="color: var(--ink-900);"></h2>
           <span id="detailMeta" class="text-[12.5px] font-medium tabular-nums" style="color: var(--ink-500);"></span>
         </div>
@@ -1529,7 +1621,7 @@
       const rail = document.getElementById("sideRail");
       if (!rail) return;
       const tabs = getTabs();
-      rail.innerHTML = tabs.map(t => `<button type="button" class="rail-item" data-tab="${esc(t.id)}"><span class="rail-title">${esc(t.title)}</span><span class="rail-meta">${esc(t.summary)}</span></button>`).join("");
+      rail.innerHTML = tabs.map(t => `<button type="button" class="rail-item" data-tab="${esc(t.id)}"><span class="rail-swatch" style="background: var(--card-${({status:"white",submit:"orange",sign:"pink",admin:"sage"})[t.id] || "white"});"></span><span class="rail-title">${esc(t.title)}</span><span class="rail-meta">${esc(t.summary)}</span></button>`).join("");
       rail.querySelectorAll(".rail-item").forEach((btn, i) => btn.addEventListener("click", () => {
         if (isModalOpen()) return;
         const n = tabs.length, cur = engine.anchorIndex;
@@ -1553,8 +1645,8 @@
     function getMetrics() {
       const vw = window.innerWidth, vh = window.innerHeight;
       const wide = isWideLayout();
-      const activeW = wide ? Math.min(760, Math.round(vw * 0.5)) : Math.min(568, vw * 0.92);
-      const activeH = wide ? Math.min(460, Math.round(vh * 0.5)) : 364;
+      const activeW = wide ? Math.min(780, Math.round(vw * 0.5)) : Math.min(568, vw * 0.92);
+      const activeH = wide ? Math.min(580, Math.round(vh * 0.62)) : Math.max(420, Math.min(500, vh - 210));
       return { activeW, activeH, pillW: Math.round(activeW * 0.785), pillH: 52, farW: Math.round(activeW * 0.707), farH: 44, gap: 12 };
     }
 
@@ -1821,11 +1913,65 @@
       return el;
     }
 
+
+    /* =========================================================================
+       ILLUSTRATIONS: 손으로 그린 듯한 선화 (제미나이 시안을 보고 SVG로 다시 그림)
+       같은 그림을 다른 떨림 필터로 3장 겹쳐 두고 번갈아 보여 준다.
+       ========================================================================= */
+    const ILLO = {
+      plane: `<path d="M34 62 L80 52 L98 78 L50 90 Z"/><path d="M45 67 L79 60"/><path d="M48 73 L84 65"/><path d="M52 79 L88 71"/><path d="M56 85 L74 81"/>
+        <path d="M12 34 L74 12 L44 52 L38 38 Z"/><path d="M38 38 L74 12"/><path d="M38 38 L36 49 L44 52"/><path d="M6 48 L15 45"/><path d="M10 57 L17 55"/>`,
+      clipboard: `<rect x="30" y="16" width="60" height="78" rx="5"/><rect class="bg" x="45" y="9" width="30" height="14" rx="3"/><rect x="45" y="9" width="30" height="14" rx="3"/><circle cx="60" cy="9" r="3"/>
+        <rect x="40" y="33" width="9" height="9" rx="1.5"/><path d="M41 37 L44 40 L51 31"/><path d="M56 38 L80 38"/>
+        <rect x="40" y="49" width="9" height="9" rx="1.5"/><path d="M41 53 L44 56 L51 47"/><path d="M56 54 L80 54"/>
+        <rect x="40" y="65" width="9" height="9" rx="1.5"/><path d="M56 70 L76 70"/>
+        <rect x="40" y="80" width="9" height="9" rx="1.5"/><path d="M56 85 L72 85"/>`,
+      pen: `<path d="M10 60 L70 46 L104 72 L42 90 Z"/><path d="M34 74 C38 64 44 64 44 71 C44 77 50 76 52 69 C54 63 60 64 59 71 C58 76 64 75 68 70 L78 66"/>
+        <path d="M68 66 L72 54 L79 59 Z"/><path d="M72 54 L98 16 L105 21 L79 59"/><path d="M88 31 L95 36"/><path d="M98 16 L101 10 L108 15 L105 21"/><path class="k" d="M68 66 L70.5 60 L73 62 Z"/>`,
+      book: `<path d="M60 44 C48 36 30 36 14 40 L14 84 C30 80 48 80 60 88 Z"/><path d="M60 44 C72 36 90 36 106 40 L106 84 C90 80 72 80 60 88 Z"/><path d="M60 44 L60 88"/>
+        <path d="M22 52 C32 49 42 49 52 52"/><path d="M22 61 C32 58 42 58 52 61"/><path d="M22 70 C32 67 42 67 52 70"/>
+        <path d="M68 61 C76 58 88 58 98 61"/><path d="M68 70 C76 67 88 67 98 70"/>
+        <path d="M84 44 L84 8"/><path d="M84 9 L102 15 L84 22"/><path d="M14 84 L14 90 C30 86 48 86 60 92 C72 86 90 86 106 90 L106 84"/>`,
+      folders: `<path d="M16 30 L40 30 L46 37 L80 37 L80 78 L16 78 Z"/><path d="M24 30 L24 22 L56 22 L56 30"/><path d="M30 22 L30 16 L60 16 L60 37"/>
+        <path d="M10 46 L74 46 L80 88 L16 88 Z"/><path d="M22 56 L54 56"/><path d="M24 64 L46 64"/>
+        <circle class="bg" cx="84" cy="56" r="15"/><circle cx="84" cy="56" r="15"/><circle cx="84" cy="56" r="10" stroke-dasharray="3 5"/><path d="M95 67 L108 80" stroke-width="5"/>`,
+      school: `<path d="M14 92 L106 92"/><rect x="28" y="48" width="64" height="44"/><path d="M22 50 L60 30 L98 50"/>
+        <path d="M50 38 L50 20 L70 20 L70 38"/><path d="M47 21 L60 10 L73 21"/><path d="M60 10 L60 1"/><path d="M60 1 L70 4 L60 7"/>
+        <circle cx="60" cy="29" r="5"/><path d="M60 26 L60 29 L62.5 30.5"/>
+        <rect x="53" y="72" width="14" height="20"/><path d="M60 72 L60 92"/><path d="M50 95 L70 95"/>
+        <rect class="k" x="35" y="56" width="6" height="6"/><rect x="45" y="56" width="6" height="6"/><rect class="k" x="69" y="56" width="6" height="6"/><rect class="k" x="79" y="56" width="6" height="6"/>
+        <rect x="35" y="68" width="6" height="6"/><rect class="k" x="45" y="68" width="6" height="6"/><rect x="79" y="68" width="6" height="6"/><rect class="k" x="69" y="68" width="6" height="6"/>`
+    };
+    const TAB_ILLO = { status: "clipboard", submit: "plane", sign: "pen", admin: "folders", guide: "book", login: "school" };
+    function illoSVG(name, extraClass = "") {
+      const body = ILLO[name] || "";
+      return `<svg class="illo ${extraClass}" viewBox="0 0 120 100" aria-hidden="true" focusable="false">` +
+        [0, 1, 2].map(i => `<g class="f f${i}" filter="url(#boil${i})">${body}</g>`).join("") + `</svg>`;
+    }
+    const MONTHS_EN = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+    function heroNumber(tabId) {
+      if (tabId === "status") { const m = getStatusMetrics(); return { n: String(m.done), label: `${m.total}개 중 이수` }; }
+      if (tabId === "submit") { const d = new Date(); return { n: String(d.getDate()), label: `${MONTHS_EN[d.getMonth()]} '${String(d.getFullYear()).slice(2)}` }; }
+      if (tabId === "sign") {
+        const openSess = (state.store.sessions || []).filter(s => s.open);
+        const me = getCurrentStaffRecord();
+        return openSess.length ? { n: String(openSess.length), label: "진행 중 서명" } : { n: me?.signedAt ? "1" : "0", label: me?.signedAt ? "서명 완료" : "서명 대기" };
+      }
+      if (tabId === "admin") { const am = getAdminMetrics(); return { n: `${am.avgRate}%`, label: "전체 완료율" }; }
+      return { n: "", label: "" };
+    }
+    { const li = document.getElementById("loginIllo"); if (li) li.innerHTML = illoSVG("school", "login-illo"); }
+    function renderCardHero(tabId) {
+      const h = heroNumber(tabId);
+      return `<div class="card-hero">${illoSVG(TAB_ILLO[tabId])}<div class="hero-num"><b>${esc(h.n)}</b><span>${esc(h.label)}</span></div></div>`;
+    }
+
     function renderCardBody(tabId) {
-      if (tabId === "status") return renderStatusBody();
-      if (tabId === "submit") return renderSubmitBody();
-      if (tabId === "sign")   return renderSignBody();
-      if (tabId === "admin")  return renderAdminBody();
+      const hero = renderCardHero(tabId);
+      if (tabId === "status") return hero + renderStatusBody();
+      if (tabId === "submit") return hero + renderSubmitBody();
+      if (tabId === "sign")   return hero + renderSignBody();
+      if (tabId === "admin")  return hero + renderAdminBody();
       return "";
     }
 
@@ -2726,6 +2872,8 @@
       const tab = getTabs().find(t => t.id === tabId);
       if (!tab) return;
       detailTitle.textContent = tab.title;
+      const detailIllo = document.getElementById("detailIllo");
+      if (detailIllo) detailIllo.innerHTML = illoSVG(TAB_ILLO[tabId]);
       detailMeta.textContent = tab.summary;
       if (tabId === "status") renderStatusDetail();
       else if (tabId === "submit") renderSubmitDetail();
@@ -2905,6 +3053,7 @@
       const byDept = {};
       getMandatoryItems().forEach(m => { const d = m.dept || "기타"; (byDept[d] = byDept[d] || []).push(m); });
       box.innerHTML = `
+        <div class="guide-hero">${illoSVG("book")}<div><p class="text-[17px] font-bold" style="color: var(--ink-900); letter-spacing: -0.035em;">필수연수 안내</p><p class="text-[12px] mt-1" style="color: var(--ink-500);">부서별로 해야 할 연수와 기한이에요.</p></div></div>
         <div class="space-y-3">
           ${Object.keys(byDept).sort().map(dept => `
             <div class="glass-panel space-y-2">
