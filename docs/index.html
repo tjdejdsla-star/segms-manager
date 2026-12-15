@@ -814,9 +814,15 @@
     .card-hero .illo { height: 84px; width: auto; color: var(--ink-900); flex-shrink: 0; }
     .hero-num { text-align: right; line-height: 1; }
     .hero-num b { display: block; font-size: 46px; font-weight: 500; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; color: var(--ink-900); }
-    .hero-num span { display: block; margin-top: 6px; font-size: 10.5px; font-weight: 600; letter-spacing: 0.08em; color: var(--ink-700); white-space: nowrap; }
+    .hero-num span { display: block; margin-top: 6px; font-size: 11.5px; font-weight: 600; letter-spacing: -0.01em; color: var(--ink-700); white-space: nowrap; }
     .is-wide .card-hero .illo { height: 104px; }
     .is-wide .hero-num b { font-size: 58px; }
+    .hero-num span.latin { font-size: 10.5px; letter-spacing: 0.1em; }
+    .stack-card.is-pill .detail-trigger { display: none; }
+    .rail-title { white-space: nowrap; }
+    .stack-card[data-tab-id="submit"] { --ink-500: #5A2E17; --ink-400: #6E3B20; --border-hairline: rgba(60, 25, 8, 0.18); }
+    .stack-card[data-tab-id="sign"] { --ink-500: #5E3A45; --ink-400: #7A5560; --border-hairline: rgba(70, 30, 45, 0.14); }
+    .stack-card[data-tab-id="admin"] { --ink-500: #3F4A3A; --ink-400: #5C6857; --border-hairline: rgba(30, 45, 25, 0.14); }
     @media (max-width: 420px) { .card-hero .illo { height: 70px; } .hero-num b { font-size: 40px; } }
 
     /* 움직이는 선화: 같은 그림 3장을 번갈아 보여 선이 살짝 떨리게 */
@@ -1963,7 +1969,7 @@
     { const li = document.getElementById("loginIllo"); if (li) li.innerHTML = illoSVG("school", "login-illo"); }
     function renderCardHero(tabId) {
       const h = heroNumber(tabId);
-      return `<div class="card-hero">${illoSVG(TAB_ILLO[tabId])}<div class="hero-num"><b>${esc(h.n)}</b><span>${esc(h.label)}</span></div></div>`;
+      return `<div class="card-hero">${illoSVG(TAB_ILLO[tabId])}<div class="hero-num"><b>${esc(h.n)}</b><span${/^[A-Z' 0-9]+$/.test(h.label) ? ' class="latin"' : ''}>${esc(h.label)}</span></div></div>`;
     }
 
     function renderCardBody(tabId) {
@@ -1983,7 +1989,7 @@
       return `
         <div class="flex items-baseline justify-between pb-2 border-b" style="border-color: var(--border-hairline);">
           <div class="flex items-baseline gap-2.5 min-w-0">
-            <span class="tabular-nums text-[20px] font-semibold tracking-tight" style="color: var(--ink-900);">${m.done} / ${m.total}</span>
+            <span class="tabular-nums text-[13px] font-semibold" style="color: var(--ink-900);">남은 연수 ${m.total - m.done}개</span>
             <span class="text-[11.5px] truncate tabular-nums" style="color: var(--ink-500);" title="${dueLine}">${dueLine}</span>
           </div>
           <div class="hidden sm:flex items-center gap-3 text-[11px] shrink-0" style="color: var(--ink-500);">
@@ -2058,11 +2064,7 @@
       const previewStaff = am.activeStaff.slice(0, isWideLayout() ? 8 : 5);
       return `
         <div class="grid grid-cols-3 pb-2.5 border-b" style="border-color: var(--border-hairline);">
-          <div>
-            <span class="text-[11px]" style="color: var(--ink-500);">전체 완료율</span>
-            <p class="tabular-nums text-[18px] font-semibold mt-0.5" style="color: var(--ink-900);">${am.avgRate}%</p>
-          </div>
-          <div class="text-center">
+          <div style="grid-column: 1 / span 2;">
             <span class="text-[11px]" style="color: var(--ink-500);">재직 교직원</span>
             <p class="tabular-nums text-[18px] font-semibold mt-0.5" style="color: var(--ink-900);">${am.count}명</p>
           </div>
